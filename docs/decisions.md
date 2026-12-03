@@ -1,0 +1,106 @@
+# Decisions
+Entries only. See `docs/records.md` for when to add an entry and its format.
+
+## Entries
+
+### 2026-12-03 Stack set up as Python + FastAPI, with changes from the stack's example
+- **Decision:** The stack document is `docs/stack/stack.md`. Against the example it started from: the SQLAlchemy rules are replaced by the Database rules; a Runtime Constraints section holds the Raspberry Pi 1 premise; the test client uses `httpx2`; the type checker is mypy in strict mode; the workflow file uses `actions/checkout@v7`. The lint rules and thresholds are the example's. The 10 minutes to wait for the verification of `develop` in `AGENTS.md` is a first value, to be corrected once a run has been timed.
+- **Reason:** The example was reviewed against the current releases before use. Starlette 1.10.0 warns that `httpx` with its test client is deprecated and looks for `httpx2` first. `actions/checkout` is at v7; the example had v4.
+- **Verified:** On 2026-12-03 on the Mac, `scripts/verify` passed from the project folder with Python 3.13.14, FastAPI 0.165.0, Pydantic 2.14.4, Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, and `httpx2` 2.17.0. Not yet run on the hosted runner.
+
+### 2026-12-03 Python 3.13
+- **Decision:** The project is written for and run on Python 3.13 (`requires-python = ">=3.13"`). Use what it offers where it reads better, such as `type` statements for type aliases. If the Pi turns out unable to run it, the code is reworked for 3.11 then.
+- **Reason:** Readability matters most, and a `type` statement shows at first sight that a name is a type. It also names the type in the API documentation FastAPI generates. Deciding now and fixing later if needed costs less than settling every case in advance.
+- **Alternatives:** Python 3.11, the lowest version the Pi could have; writing for 3.11 while running on 3.13, checked by a second test run.
+- **Verified:** On 2026-12-03 on Python 3.13.14 with Pydantic 2.14.4 and FastAPI 0.165.0, fields typed with `type X = Annotated[int, Field(...)]` enforced their ranges, and `mypy --strict` 2.4.1 and Ruff 0.17.6 passed. Raspberry Pi OS based on Debian 13 lists all models as compatible, and piwheels has ARMv6 builds for Python 3.13. Whether that OS runs well in 256 MB was not checked.
+
+### 2026-12-03 Project structure
+- **Decision:** Code lives in `app/`, with shared parts in `app/core/` (`config.py`, `database.py`, `security.py`, `exceptions.py`) and one folder per feature in `app/features/`. `readings/` holds `schemas.py`, `repository.py`, `aggregation.py`, `verdict.py`, `service.py`, `dependencies.py`, and `router.py`. `dashboard/` holds `router.py` and `static/`. Tests mirror the features in `tests/`. The simulation script is `tools/simulate.py`. The stack document's Project Structure shows the tree.
+- **Reason:** It follows the stack's feature folders. There is no `models.py` because SQLAlchemy is not used; `core/database.py` creates the table with SQL. Validation, storage, aggregation, and the verdict each have their own file so that hands working on them at the same time do not change the same file, which would stop at integration with a conflict. `scripts/` already holds `verify` and `integrate`, so the simulation script has its own folder. The dashboard is static files because the browser draws the graphs from the API.
+- **Alternatives:** The stack's example as it is, with `models.py` and one `service.py` for all domain logic.
+
+### 2026-12-03 The database is used through `sqlite3`, without SQLAlchemy
+- **Decision:** The server reads and writes SQLite with the standard library's `sqlite3` module. SQLAlchemy is not a dependency.
+- **Reason:** The project has one table and a 256 MB machine. The spec already gives the storage as SQL, and aggregation is done in SQL, so the SQL of the spec becomes the code. One compiled dependency fewer has to exist for ARMv6.
+- **Alternatives:** SQLAlchemy 2, as the stack's example rules assume. It gives model declarations and a migration tool, which one table does not need yet.
+- **Verified:** On 2026-12-03 on the Mac (arm64, Python 3.11, warm caches), creating a FastAPI 0.165.0 app peaked at 51 MB and took 170 ms with `sqlite3` imported, and 76 MB and 400 ms with SQLAlchemy 2.1.9 and its ORM imported. Not measured on the Pi.
+
+### 2026-12-03 `scripts/verify` installs uv when it is missing
+- **Decision:** `scripts/verify` installs uv itself when the machine does not have it, with pipx. The workflow file stays at checking out the code and running `scripts/verify`.
+- **Reason:** GitHub's hosted runner has no uv, and the first command of `scripts/verify` needs it. With the installation inside the script, the runner and a local run differ less, and the workflow file does not depend on the host.
+- **Alternatives:** A step in the workflow file that installs uv.
+- **Verified:** Read on 2026-12-03: the installed-software list of the Ubuntu 26.04 runner image (20261122.9.1), which `ubuntu-latest` points to, has no uv and has pipx 1.17.10. Not yet run on a runner.
+
+### 2026-12-03 The record of the experiment lives in `report/`, outside git
+- **Decision:** What the first run of the head and hand roles shows is written to `report/`, a folder git ignores. Do not track it, and do not remove its line from `.gitignore`. Nothing about the experiment goes into the template repository.
+- **Reason:** The template repository is for every project, and this record is about one. A tracked file would change only through the integration command, adding merges to the history of `develop` that the experiment observes. An ignored folder does not appear in worktrees, so which tools play which role stays outside the repository, as `docs/roles.md` says.
+- **Alternatives:** The `orchestration/` folder of the template repository; a document outside both repositories; a tracked file in this repository.
+- **Verified:** On 2026-12-03 with git 2.54.0, a worktree of a repository that ignores `report/` did not contain it, and the folder was still there after the worktree was removed. `scripts/integrate` removes only its own temporary folder.
+
+### 2026-12-03 The repository keeps the default hash, SHA-1
+- **Decision:** The repository uses Git's default object format, SHA-1, not SHA-256.
+- **Reason:** SHA-256 repositories are a public preview on GitHub, and whether the automatic verification and the agents' tools work with them is unknown. The project is already a first run of the head and hand roles, and one more unknown would make a failure hard to place. The gain is small for a personal repository.
+- **Alternatives:** SHA-256, chosen when the repository is created. It cannot be changed afterwards.
+- **Verified:** On 2026-12-03 with git 2.54.0, the scenario tests of `scripts/integrate` passed 109 of 109 on SHA-256 repositories (`GIT_DEFAULT_HASH=sha256`). GitHub's "About repositories" page calls SHA-256 repositories a public preview and does not say whether Actions or rulesets support them.
+
+### 2026-12-03 The server is reachable only inside the home network
+- **Decision:** The server is used only inside the home network and is not opened to the internet. One fixed token and plain HTTP are enough.
+- **Reason:** The devices send from inside the home, and the dashboard is read there. A server that cannot be reached from outside cannot be probed, so publishing the source does not expose it.
+- **Alternatives:** Access from outside the home, which would need HTTPS and stronger authentication.
+
+### 2026-12-03 The remote is a public GitHub repository
+- **Decision:** The remote repository is on GitHub and is public.
+- **Reason:** Nothing in the project is secret. On a public repository the protection of `main` is enforced on any plan, and the automatic verification runs on GitHub's hosted runners. `gh` is already logged in on the development machine, so an agent can read the result of the verification with it.
+- **Alternatives:** A private repository. GitHub enforces rulesets and branch protection on a private repository only on a paid plan, and the plan of the account could not be read.
+- **Verified:** On 2026-12-03, `gh` 2.106.0 was logged in to github.com with the `repo` and `workflow` scopes. The plan requirement for private repositories comes from GitHub's documentation as recorded in the template on 2026-11-30; it was not tried on the host.
+
+### 2026-12-03 The ventilation verdict is per device and starts at "not needed"
+- **Decision:** Each device has its own verdict. A device with no verdict yet starts at "not needed".
+- **Reason:** One device is one room, so one room's value must not move another room's verdict. Until a device has reached 1000 ppm, nothing says its room needs ventilation. Hysteresis needs a previous verdict, and a first reading between 801 and 999 ppm has none.
+
+### 2026-12-03 Thresholds of the ventilation verdict
+- **Decision:** Ventilation is needed from 1000 ppm, and stops being needed at 800 ppm or less. Between the two, the previous verdict stays. The verdict has two levels only.
+- **Reason:** 1000 ppm is where the references meet: the Korean standard for public-use facilities, and the guide values of the German Environment Agency (below 1000 ppm safe, 1000 to 2000 ppm improve ventilation). The 200 ppm gap is wider than the accuracy of the SCD41 near 1000 ppm (±75 ppm), so sensor error alone cannot flip the verdict, and the verdict clears only after the room has really been aired.
+- **Alternatives:** A third level above 2000 ppm.
+- **Verified:** Read on 2026-12-03: Sensirion SCD4x datasheet 1.5, Table 1 (accuracy); Umweltbundesamt hygienic guide values (2022); the Chungnam provincial page on indoor air quality for the Korean figure. The text of the enforcement rule itself was not checked.
+
+### 2026-12-03 Development happens on the Mac
+- **Decision:** Develop and experiment on the Mac. The Raspberry Pi 1 is needed only to deploy the finished server. No development tools go on the Pi.
+- **Reason:** The Pi 1 is slow and has little memory, so it cannot carry development tools.
+
+### 2026-12-03 The runtime premise belongs in the stack document
+- **Decision:** The premise that the server runs on a Raspberry Pi 1 is written in the stack document (Tech Stack and General Rules), not in a feature spec.
+- **Reason:** It constrains every feature, not one.
+
+### 2026-12-03 The ventilation verdict uses CO2 only, with hysteresis
+- **Decision:** Whether a room needs ventilation is judged from CO2 alone, with hysteresis.
+- **Reason:** Ventilation is what changes CO2; temperature and humidity follow the weather and the heating or cooling. Hysteresis keeps the verdict from flipping back and forth near a threshold.
+
+### 2026-12-03 A simulation script stands in for the sensor
+- **Decision:** Until the sensor is built, a simulation script sends readings in its place.
+- **Reason:** The server and the dashboard can be built and tested without waiting for the sensor.
+
+### 2026-12-03 Data flow
+- **Decision:** An ESP32 with an SCD41 sends readings over Wi-Fi as HTTP POST with a JSON body. A FastAPI server stores them in SQLite and serves the dashboard.
+- **Reason:** FastAPI is a stack the template has ready. SQLite runs without a separate server process, which fits the memory of the Pi 1. HTTP POST needs no extra component such as a broker.
+
+### 2026-12-03 Responses of `POST /api/readings`
+- **Decision:** `201` with the stored Reading, `measured_at` always filled in. `401` when the token is missing or wrong, without telling the two apart. `422` with FastAPI's default validation error when the body breaks the format or the allowed values.
+- **Reason:** The simulation script and the tests read the time the server assigned from the response; the device needs only the status code. One answer for every token failure keeps the device's handling single and tells an outsider nothing. FastAPI's error body already names the field and the reason.
+- **Alternatives:** Separate answers for a missing and a wrong token; an error body of our own for `422`.
+
+### 2026-12-03 Validation follows what the sensor can report
+- **Decision:** Validation rejects only values the SCD41 cannot report: `co2_ppm` 0 to 40000, `temperature_c` -45 to 130, `humidity_percent` 0 to 100. A value outside the range in which the sensor's accuracy is specified (400 to 5000 ppm, -10 to 60 °C) is stored as it is. Judging a value inaccurate is the application's job where it uses the reading, not validation's. The bounds of the other fields are in `docs/features/Readings.md`.
+- **Reason:** One rule for all three values. A value that may be imprecise is still a real measurement, and discarding it at the door would hide it from the application that has to judge it.
+- **Alternatives:** The accuracy range as the bounds (-10 to 60 °C, and 400 ppm as the lower bound of CO2).
+- **Verified:** Sensirion SCD4x datasheet, version 1.5 (July 2023), read on 2026-12-03: Tables 1 to 3 for the output and accuracy ranges, section 3.5.2 for the formulas that give -45 to 130 °C and 0 to 100 %RH.
+
+### 2026-12-03 Format of a reading
+- **Decision:** A device sends a reading as `POST /api/readings` with `Authorization: Bearer <token>`. Field names carry their unit: `co2_ppm`, `temperature_c`, `humidity_percent`, `rssi_dbm`, `uptime_s`. `rssi_dbm` and `uptime_s` are optional. Time is `measured_at` in unix seconds: the server's receive time, unless the device sends one. The three measured values are never null.
+- **Reason:** Names with units are easier to read, and a hand implements from the spec alone. `/api` separates the API from the dashboard pages the same server serves. `rssi_dbm` and `uptime_s` tell a weak signal from a reboot when readings stop. An ESP32 has no clock that survives power-off, so it must be able to send without a time; the simulation script must be able to send past times. Unix seconds have no time zone, and grouping by time in SQL becomes integer division. The SCD41 reports its three values together, so a missing one never has to be stored.
+- **Alternatives:** Short names (`co2`, `temp`, `rh`) with the units in the glossary; time assigned by the server only; `measured_at` as an ISO 8601 string; nullable measured values; `/readings` without the prefix.
+
+### 2026-12-03 Two feature specs: Readings and Dashboard
+- **Decision:** `docs/features/Readings.md` uses the server template and holds receiving, storage, the ventilation verdict, aggregation, and the query endpoints. `docs/features/Dashboard.md` uses the app template and holds only the page and its graphs; it refers to the query API of Readings. Both feature templates stay in `docs/templates/`.
+- **Reason:** The server template has no place for screens and interactions. Head tasks run per spec, so the dashboard gets its own `plan` and `wrap`, and its `(human)` visual checks do not hold up the wrap of Readings. The dashboard depends on the API of Readings, not on its implementation.
+- **Alternatives:** One spec for both.

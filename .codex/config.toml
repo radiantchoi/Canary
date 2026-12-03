@@ -1,0 +1,3 @@
+# Project-scoped Codex settings. Codex loads them only when the project is trusted.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

@@ -1,0 +1,309 @@
+#!/bin/sh
+# integrate: the only way a feature branch reaches develop.
+#
+#   scripts/integrate                                  Integrate the current branch into the remote develop.
+#   scripts/integrate --revert                         Undo this branch's last integration on develop.
+#   scripts/integrate --new-branch <branch> [<plan>]   Create <branch> from the latest remote develop,
+#                                                      with <plan> committed as plan.md if given.
+#   scripts/integrate --status [<branch>...]           Print "<state><TAB><branch>" for each branch (all
+#                                                      local branches but main and develop if none given).
+#
+# Integrating builds the merge of the branch onto the latest remote develop in a
+# temporary worktree, runs scripts/verify on that result, removes plan.md from it,
+# and pushes it to develop as one merge commit. If develop changed in the meantime,
+# it starts again.
+#
+# A new branch name must not exist locally or have been merged into develop before:
+# a reused name would be taken for the old branch. --status reads each state from git:
+#   integrated  the branch's tip is on the remote develop, and not reverted
+#   blocked     otherwise, and its plan.md has an entry under Blocked
+#   ready       otherwise
+#   missing     no such local branch
+#
+# Exit codes:
+#   0  done, or nothing to do
+#   2  cannot start: wrong branch, uncommitted changes, nothing to revert, bad usage,
+#      a branch name that cannot be used, a missing branch given to --status
+#   3  conflict: the merge (or the revert) does not apply cleanly
+#   4  verification failed on the merged result
+#   5  develop kept changing: gave up after INTEGRATE_MAX_ATTEMPTS attempts
+#   6  the remote refused: fetch or push failed for another reason
+#   1  anything else
+#
+# On every failure the current branch, its working tree, and plan.md are left as they were.
+#
+# This file belongs to the template. Do not edit it in a project.
+
+set -eu
+
+REMOTE=${INTEGRATE_REMOTE:-origin}
+MAX_ATTEMPTS=${INTEGRATE_MAX_ATTEMPTS:-5}
+TARGET=develop
+VERIFY=scripts/verify
+PLAN=plan.md
+
+say() { printf 'integrate: %s\n' "$*"; }
+fail() {
+    code=$1
+    shift
+    printf 'integrate: %s\n' "$*" >&2
+    exit "$code"
+}
+
+usage="usage: scripts/integrate [--revert | --new-branch <branch> [<plan>] | --status [<branch>...]]"
+mode=integration
+case ${1:-} in
+    '') ;;
+    --revert) mode=revert ;;
+    --new-branch) mode=new_branch ;;
+    --status) mode=status ;;
+    *) fail 2 "$usage" ;;
+esac
+[ $# -eq 0 ] || shift
+case $mode in
+    integration | revert) [ $# -eq 0 ] || fail 2 "$usage" ;;
+    new_branch)
+        { [ $# -ge 1 ] && [ $# -le 2 ]; } || fail 2 "$usage"
+        new=$1
+        plan_file=${2:-}
+        if [ -n "$plan_file" ]; then
+            [ -f "$plan_file" ] || fail 2 "no such plan file: $plan_file"
+            plan_file=$(cd "$(dirname "$plan_file")" && pwd)/$(basename "$plan_file")
+        fi
+        ;;
+esac
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || fail 2 "not inside a git working tree"
+cd "$root"
+if [ "$mode" = integration ] || [ "$mode" = revert ]; then
+    branch=$(git symbolic-ref --quiet --short HEAD) ||
+        fail 2 "HEAD is detached: check out the feature branch first"
+    case $branch in
+        main | "$TARGET") fail 2 "$branch is not a feature branch" ;;
+    esac
+    if [ "$mode" = integration ]; then
+        { git diff --quiet && git diff --cached --quiet; } ||
+            fail 2 "uncommitted changes: commit them first"
+    fi
+    head=$(git rev-parse HEAD)
+    subject="Merge $branch into $TARGET"
+fi
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/integrate.XXXXXX")
+tree=$work/tree
+drop_tree() {
+    [ ! -d "$tree" ] || git worktree remove --force "$tree" >/dev/null 2>&1 || true
+    rm -rf "$tree"
+}
+cleanup() {
+    drop_tree
+    rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+# Sets $base to the remote develop as it is now. Reads FETCH_HEAD, which each
+# worktree has for itself, so integrations running side by side do not collide.
+fetch_target() {
+    git fetch --quiet --refmap= "$REMOTE" "refs/heads/$TARGET" 2>"$work/fetch.log" || {
+        cat "$work/fetch.log" >&2
+        fail 6 "cannot fetch $TARGET from $REMOTE"
+    }
+    base=$(git rev-parse --verify --quiet 'FETCH_HEAD^{commit}') ||
+        fail 6 "cannot read $TARGET from $REMOTE"
+}
+
+# The first commit on develop after $1 whose message says it reverts $1.
+reverter_of() {
+    git log --first-parent --format=%H --fixed-strings \
+        --grep="This reverts commit $1" "$1..$base" | tail -n 1
+}
+
+# The merges of branch $1 on develop, newest first.
+merges_of() {
+    git log --first-parent --merges --format='%H %s' --fixed-strings \
+        --grep="Merge $1 into $TARGET" "$base" |
+        while read -r candidate rest; do
+            if [ "$rest" = "Merge $1 into $TARGET" ]; then
+                printf '%s\n' "$candidate"
+            fi
+        done
+}
+
+# The newest merge of this branch on develop.
+last_merge() {
+    merges_of "$branch" |
+        while read -r candidate; do
+            git merge-base --is-ancestor "$candidate^2" "$head" || continue
+            printf '%s\n' "$candidate"
+            break
+        done
+}
+
+# Sets $merged to this branch's last merge on develop (empty if none), and $undo to
+# the commit that currently cancels that merge (empty if the merge is in effect).
+branch_state() {
+    merged=$(last_merge)
+    undo=
+    [ -n "$merged" ] || return 0
+    current=$merged
+    in_effect=1
+    while reverter=$(reverter_of "$current") && [ -n "$reverter" ]; do
+        current=$reverter
+        in_effect=$((1 - in_effect))
+    done
+    [ "$in_effect" = 1 ] || undo=$current
+}
+
+# Ends the integration on a merge conflict, unless plan.md is the only conflict.
+# develop never holds plan.md: an earlier integration of this branch removed it,
+# so a branch that changed plan.md since then conflicts there. Keep it removed.
+resolve_plan_only() {
+    conflicts=$(git -C "$tree" diff --name-only --diff-filter=U | sort -u)
+    if [ "$conflicts" = "$PLAN" ]; then
+        git -C "$tree" rm --quiet --force -- "$PLAN"
+        return 0
+    fi
+    cat "$work/merge.log" >&2
+    fail 3 "conflict: $branch does not merge cleanly into $TARGET"
+}
+
+# Sets $commit to the merge of the branch onto $base, verified and without plan.md.
+build_integration() {
+    if [ -z "$undo" ] && git merge-base --is-ancestor "$head" "$base"; then
+        say "$branch is already in $TARGET: nothing to do"
+        exit 0
+    fi
+    git worktree add --quiet --detach "$tree" "$base"
+    message=$subject
+    if [ -n "$undo" ]; then
+        # An earlier integration of this branch was reverted, so develop's history
+        # already holds the branch's commits and a plain merge would skip them.
+        # Bring them back first, inside the same merge commit.
+        git -C "$tree" revert --no-edit "$undo" >"$work/merge.log" 2>&1 || {
+            cat "$work/merge.log" >&2
+            fail 3 "conflict: the reverted integration of $branch no longer applies to $TARGET"
+        }
+        message=$(printf '%s\n\nThis reverts commit %s.' "$subject" "$undo")
+    fi
+    git -C "$tree" merge --no-ff --no-commit "$head" >"$work/merge.log" 2>&1 ||
+        resolve_plan_only
+    [ -x "$tree/$VERIFY" ] ||
+        fail 2 "$VERIFY is missing or not executable in the merged result"
+    say "verifying $branch merged onto $TARGET ($(git rev-parse --short "$base"))"
+    (cd "$tree" && "./$VERIFY" </dev/null) ||
+        fail 4 "verification failed on the merged result"
+    git -C "$tree" rm --quiet --force --ignore-unmatch -- "$PLAN"
+    commit=$(printf '%s\n' "$message" |
+        git -C "$tree" commit-tree "$(git -C "$tree" write-tree)" -p "$base" -p "$head")
+}
+
+# Sets $commit to a revert of this branch's last merge, on top of $base.
+build_revert() {
+    { [ -n "$merged" ] && [ -z "$undo" ]; } ||
+        fail 2 "$TARGET holds no integration of $branch to revert"
+    git worktree add --quiet --detach "$tree" "$base"
+    git -C "$tree" revert -m 1 --no-edit "$merged" >"$work/merge.log" 2>&1 || {
+        cat "$work/merge.log" >&2
+        fail 3 "conflict: the integration of $branch ($merged) does not revert cleanly"
+    }
+    commit=$(git -C "$tree" rev-parse HEAD)
+}
+
+# Creates $new from $base, with $plan_file committed as plan.md if given.
+create_branch() {
+    git check-ref-format --branch "$new" >/dev/null 2>&1 ||
+        fail 2 "not a valid branch name: $new"
+    case $new in
+        main | "$TARGET") fail 2 "$new is not a feature branch" ;;
+    esac
+    ! git show-ref --verify --quiet "refs/heads/$new" ||
+        fail 2 "$new already exists: a branch name is never reused"
+    [ -z "$(merges_of "$new")" ] ||
+        fail 2 "$TARGET already holds a merge of $new: a branch name is never reused"
+    start=$base
+    if [ -n "$plan_file" ]; then
+        git worktree add --quiet --detach "$tree" "$base"
+        cp "$plan_file" "$tree/$PLAN"
+        git -C "$tree" add -- "$PLAN"
+        git -C "$tree" commit --quiet -m "docs: plan $new"
+        start=$(git -C "$tree" rev-parse HEAD)
+    fi
+    git branch --no-track "$new" "$start"
+    say "created $new from $TARGET ($(git rev-parse --short "$base"))"
+}
+
+# True when the plan.md of $head has an entry under Blocked. The format example
+# in the template sits in a fenced block and does not count.
+blocked() {
+    git show "$head:$PLAN" 2>/dev/null | awk '
+        /^#+ / { section = /Blocked/; next }
+        section && /^```/ { fenced = !fenced; next }
+        section && !fenced && /Stopped at:/ { found = 1 }
+        END { exit !found }'
+}
+
+# Prints the state of each branch given, or of every local feature branch.
+# Sets $status to 2 if one of them does not exist, and to 0 otherwise.
+report_status() {
+    [ $# -gt 0 ] ||
+        set -- $(git for-each-ref --format='%(refname:short)' refs/heads |
+            grep -v -x -e main -e "$TARGET")
+    status=0
+    for branch; do
+        if ! head=$(git rev-parse --verify --quiet "refs/heads/$branch^{commit}"); then
+            printf 'missing\t%s\n' "$branch"
+            status=2
+            continue
+        fi
+        subject="Merge $branch into $TARGET"
+        branch_state
+        if [ -z "$undo" ] && git merge-base --is-ancestor "$head" "$base"; then
+            state=integrated
+        elif blocked; then
+            state=blocked
+        else
+            state=ready
+        fi
+        printf '%s\t%s\n' "$state" "$branch"
+    done
+}
+
+case $mode in
+    new_branch)
+        fetch_target
+        create_branch
+        exit 0
+        ;;
+    status)
+        fetch_target
+        report_status "$@"
+        exit "$status"
+        ;;
+esac
+
+attempt=1
+while :; do
+    fetch_target
+    branch_state
+    "build_$mode"
+    if git push --quiet "$REMOTE" "$commit:refs/heads/$TARGET" >"$work/push.log" 2>&1; then
+        if [ "$mode" = integration ]; then
+            say "integrated $branch into $TARGET as $commit"
+        else
+            say "reverted the integration of $branch ($merged) on $TARGET as $commit"
+        fi
+        exit 0
+    fi
+    pushed_onto=$base
+    fetch_target
+    if [ "$base" = "$pushed_onto" ]; then
+        cat "$work/push.log" >&2
+        fail 6 "$REMOTE refused the push although $TARGET did not change"
+    fi
+    drop_tree
+    [ "$attempt" -lt "$MAX_ATTEMPTS" ] ||
+        fail 5 "$TARGET kept changing: gave up after $MAX_ATTEMPTS attempts"
+    attempt=$((attempt + 1))
+    say "$TARGET changed meanwhile: starting again (attempt $attempt of $MAX_ATTEMPTS)"
+done

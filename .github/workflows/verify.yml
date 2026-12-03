@@ -1,0 +1,15 @@
+# Automatic verification: shows the result on develop, and is the required check for main.
+# It only checks out the code and runs scripts/verify, so the same file works on any host
+# that runs this workflow format. scripts/verify installs uv when the runner lacks it.
+name: verify
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/verify

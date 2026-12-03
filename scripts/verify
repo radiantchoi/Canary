@@ -1,0 +1,17 @@
+#!/bin/sh
+# Verify: the single entry point for every check a change must pass.
+# The integration command and the automatic verification run this file from a fresh
+# checkout, so it installs what it needs first. It exits non-zero when any check fails.
+set -eu
+
+# The hosted runner of the automatic verification has pipx but no uv.
+if ! command -v uv >/dev/null 2>&1; then
+    pipx install uv
+    PATH="${PIPX_BIN_DIR:-$HOME/.local/bin}:$PATH"
+fi
+
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest

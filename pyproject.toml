@@ -1,0 +1,54 @@
+[project]
+name = "canary"
+version = "0.1.0"
+description = "Receives CO2, temperature, and humidity readings at home and shows when a room needs ventilation."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.0",
+    "pydantic-settings>=2.16.3",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.17.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+strict = true
+files = ["."]
+exclude = ['^\.venv/']
+
+# Thresholds start from Ruff defaults. Adjust them per project.
+[tool.ruff.lint]
+extend-select = [
+    "C901",     # Size and complexity
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    "ANN",      # Missing type annotations
+    "D",        # Docstrings
+    "I",        # Import sorting
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
