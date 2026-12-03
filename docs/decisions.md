@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-03 The stack rules hold no library usage
+- **Decision:** The General Rules of `docs/stack/stack.md` hold settled standards, what this project decided, and pitfalls that were checked directly. How to use a library or a tool is not written there. Removed for this: the rule on which Pydantic classes to use, the form of a dependency declaration, and how to test endpoints with the test client. The rule to open the connection with `check_same_thread=False` stays, as a checked pitfall.
+- **Reason:** Usage goes stale quickly, and the official documentation of a library is more accurate. The stack's example this document started from was changed the same way.
+- **Verified:** On 2026-12-03 with FastAPI 0.165.0 on Python 3.13.14, 200 requests were sent from 16 threads to a `def` endpoint whose `def` dependency opens a `sqlite3` connection. With the default `check_same_thread`, 178 were answered with 500, each one where the endpoint ran on another thread than the dependency. With `check_same_thread=False`, all 200 were answered with 200.
+
 ### 2026-12-03 Stack set up as Python + FastAPI, with changes from the stack's example
 - **Decision:** The stack document is `docs/stack/stack.md`. Against the example it started from: the SQLAlchemy rules are replaced by the Database rules; a Runtime Constraints section holds the Raspberry Pi 1 premise; the test client uses `httpx2`; the type checker is mypy in strict mode; the workflow file uses `actions/checkout@v7`. The lint rules and thresholds are the example's. The 10 minutes to wait for the verification of `develop` in `AGENTS.md` is a first value, to be corrected once a run has been timed.
 - **Reason:** The example was reviewed against the current releases before use. Starlette 1.10.0 warns that `httpx` with its test client is deprecated and looks for `httpx2` first. `actions/checkout` is at v7; the example had v4.

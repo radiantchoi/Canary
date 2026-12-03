@@ -24,7 +24,7 @@ Canary/                               # Repository root
 │   │   │   ├── aggregation.py        # SQL that aggregates readings
 │   │   │   ├── verdict.py            # Ventilation verdict
 │   │   │   ├── service.py            # The flow that joins the four above
-│   │   │   ├── dependencies.py       # Dependencies injected with Depends()
+│   │   │   ├── dependencies.py       # Dependencies injected into the router
 │   │   │   └── router.py             # API endpoints
 │   │   └── dashboard/
 │   │       ├── router.py             # Serves the page
@@ -72,11 +72,10 @@ Use these exact commands. Do not guess alternatives.
 **2. Type Hints & Validation**
 - **Type hints everywhere:** All function parameters and return values have type hints, using modern syntax (e.g. `str | None`, `list[int]`).
 - mypy runs in strict mode.
-- **Pydantic v2:** Use `pydantic.BaseModel` for request and response schemas, and `pydantic-settings` for configuration.
 - **Schema vs. row separation:** Every endpoint declares its response with a Pydantic schema (`response_model` or return type). Never return a database row as the response.
 
 **3. FastAPI Architecture**
-- **Dependency injection:** Provide the database connection, the token check, and services through dependencies, declared as `Annotated[sqlite3.Connection, Depends(get_connection)]`. Do not create connections or clients at module level.
+- **Dependency injection:** Provide the database connection, the token check, and services through dependencies. Do not create connections or clients at module level.
 - **Sync endpoints:** `sqlite3` blocks, so an endpoint that touches the database is a plain `def`; FastAPI runs it in a thread pool. Never call blocking I/O inside `async def`, because it stalls the whole event loop.
 - **Error handling:** Raise domain exceptions defined in `core/exceptions.py`, and convert them to HTTP responses with registered exception handlers. Do not return error dictionaries from endpoints.
 
@@ -95,7 +94,7 @@ The server must run on the Raspberry Pi 1 described in Tech Stack.
 - Keep memory use small: read only the rows a response needs.
 
 **6. Testing**
-- Use pytest. Test endpoints with `TestClient`, which needs `httpx2`, and override dependencies with `app.dependency_overrides`.
+- Use pytest.
 - Keep services testable without HTTP by passing their dependencies explicitly.
 - Give each test its own database: in memory or in a temporary folder.
 
