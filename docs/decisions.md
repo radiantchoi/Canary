@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The server names the values outside the accuracy range
+- **Decision:** Each item of `GET /api/devices` has `outside_accuracy_range`: the names of the fields of the latest reading whose value is outside the range in which the SCD41 specifies its accuracy (`co2_ppm` 400 to 5000, `temperature_c` -10 to 60). The server judges this when it builds the response; the ranges are only in the server's code. The dashboard marks the named values and knows no range. The verdict uses such a value like any other, and the averages do not mark it.
+- **Reason:** Validation accepts everything the sensor can report, and judging a value inaccurate is the application's job. With the ranges on the server, what is known about the sensor is in one place. The verdict does not change: below 400 is "not needed" and above 5000 is "needed" in any case. Marking single values inside an average would complicate the response, and a value that stands out is visible in a graph.
+- **Alternatives:** The dashboard holds the ranges and judges; a mark on each bucket of the averages; leaving such a reading out of the verdict.
+
 ### 2026-12-05 A device whose readings stopped is marked stale
 - **Decision:** Each item of `GET /api/devices` has `stale`, true when the device's latest reading is more than 600 seconds older than the server's time. `ventilation_needed` still gives the last verdict; the dashboard shows a stale device as having lost its data instead of showing that verdict. The 600 seconds are a first value, to be corrected once the interval at which a device sends is decided.
 - **Reason:** When a device loses power or Wi-Fi, its last verdict would otherwise stay on the screen as if it were current. The server judges it because `measured_at` is in most cases the server's own time, and a browser's clock can differ from it.

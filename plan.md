@@ -21,8 +21,8 @@
 - [x] **T1.2 VERIFY:** `scripts/verify` passes.
 
 ### T2: Readings that are old or outside the accuracy range
-- [ ] **T2.1 CHANGE:** Write how the application treats a device whose readings stopped, and a value outside the sensor's accuracy range.
-- [ ] **T2.2 VERIFY:** `scripts/verify` passes.
+- [x] **T2.1 CHANGE:** Write how the application treats a device whose readings stopped, and a value outside the sensor's accuracy range.
+- [x] **T2.2 VERIFY:** `scripts/verify` passes.
 
 ### T3: Remaining sections
 - [ ] **T3.1 CHANGE:** Fill in Overview, Service Flow, and Out of Scope.

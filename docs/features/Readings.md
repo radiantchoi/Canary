@@ -42,6 +42,18 @@ Whether a room needs ventilation is judged from `co2_ppm` alone, with hysteresis
 
 Each device has its own verdict, which follows from that device's readings in order of `measured_at`. A device with no verdict yet starts at "not needed".
 
+### Accuracy Range
+The SCD41 specifies its accuracy only inside these ranges (datasheet 1.5). Both ends are inside.
+
+| Field | Accuracy range |
+|---|---|
+| `co2_ppm` | 400 to 5000 |
+| `temperature_c` | -10 to 60 |
+
+`humidity_percent` has no narrower range: its accuracy is specified for all of 0 to 100.
+
+A value outside its range is stored and used like any other, also for the verdict. The server judges it when it answers "List the Devices", and names the field in `outside_accuracy_range`. The averages do not mark such values.
+
 ## API Interface (Endpoints)
 
 ### 1. Receive a Reading
@@ -79,6 +91,7 @@ Each device has its own verdict, which follows from that device's readings in or
         "device": "living-room",
         "ventilation_needed": true,
         "stale": false,
+        "outside_accuracy_range": [],
         "latest": {
           "device": "living-room",
           "co2_ppm": 1042,
@@ -94,6 +107,7 @@ Each device has its own verdict, which follows from that device's readings in or
     - `latest`: the device's Reading with the greatest `measured_at`. If several share it, the one stored last.
     - `ventilation_needed`: the device's Ventilation Verdict after all of its readings.
     - `stale`: true when `measured_at` of `latest` is more than 600 seconds before the server's time. The device has stopped sending, and `ventilation_needed` is only its last verdict.
+    - `outside_accuracy_range`: the names of the fields of `latest` whose value is outside its Accuracy Range, in the order `co2_ppm`, `temperature_c`. Usually empty; for a reading of 380 ppm, `["co2_ppm"]`.
 
 The verdict is not stored. It is computed when asked for: it is "needed" exactly when the device's latest reading outside 801 to 999 is 1000 or more. A reading stored late with an earlier `measured_at` therefore needs no correction.
 
