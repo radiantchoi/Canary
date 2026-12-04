@@ -64,14 +64,14 @@
 - [x] **T4.2 IMPL:** `Reading`, `DeviceState`, `AveragePoint`, `Averages`.
 
 ### T5: Query of the averages
-- [ ] **T5.1 TEST:** With `AveragesQuery.model_validate`:
+- [x] **T5.1 TEST:** With `AveragesQuery.model_validate`:
   - `{"from": 1796188800, "to": 1796275200, "bucket_s": 300}` accepted, with `from_ == 1796188800`.
   - The same values as strings (`{"from": "1796188800", "to": "1796275200", "bucket_s": "300"}`) accepted, as they arrive in a query string.
   - `{"from": 0, "to": 150000, "bucket_s": 300}` (exactly 500 buckets) accepted; `{"from": 0, "to": 150001, "bucket_s": 300}` rejected.
   - `bucket_s` `60` accepted and `59` rejected (with `from` 0 and `to` 3600).
   - `from` `-1` rejected; `to` equal to `from` rejected; `to` less than `from` rejected.
   - Each of `from`, `to`, `bucket_s` missing: rejected.
-- [ ] **T5.2 IMPL:** `AveragesQuery`.
+- [x] **T5.2 IMPL:** `AveragesQuery`.
 
 ## 4. Definition of Done
 - [ ] Every request and response of the spec has a model that accepts exactly the allowed values.

@@ -1,9 +1,16 @@
 """Request and response models of readings, with the allowed values of the spec."""
 
 import time
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 type DeviceName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,32}$")]
 
@@ -17,6 +24,9 @@ type MeasuredAt = Annotated[int, Field(gt=0)]
 
 # How far ahead of the server's clock a device's `measured_at` may be.
 MAX_SECONDS_AHEAD = 300
+
+# The most buckets one response of the averages holds, to protect the Pi's memory.
+MAX_BUCKETS = 500
 
 
 class ReadingRequest(BaseModel):
@@ -81,3 +91,20 @@ class Averages(BaseModel):
     device: DeviceName
     bucket_s: int
     points: list[AveragePoint]
+
+
+class AveragesQuery(BaseModel):
+    """The query of `GET /api/devices/{device}/averages`."""
+
+    from_: int = Field(alias="from", ge=0)
+    to: int
+    bucket_s: int = Field(ge=60)
+
+    @model_validator(mode="after")
+    def check_range(self) -> Self:
+        """Reject an empty range, and a range of more than 500 buckets."""
+        if self.to <= self.from_:
+            raise ValueError("to must be more than from")
+        if self.to - self.from_ > MAX_BUCKETS * self.bucket_s:
+            raise ValueError(f"the range must hold at most {MAX_BUCKETS} buckets")
+        return self

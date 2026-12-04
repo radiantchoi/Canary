@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from app.features.readings.schemas import (
     Averages,
+    AveragesQuery,
     DeviceState,
     Reading,
     ReadingRequest,
@@ -235,3 +236,61 @@ def test_averages_without_points_dump_an_empty_list() -> None:
     averages = Averages.model_validate(AVERAGES_EXAMPLE | {"points": []})
 
     assert averages.model_dump(mode="json")["points"] == []
+
+
+QUERY_EXAMPLE: dict[str, Any] = {"from": 1796188800, "to": 1796275200, "bucket_s": 300}
+
+
+def test_query_example_is_accepted() -> None:
+    """The spec's example query is accepted, with `from` as `from_`."""
+    query = AveragesQuery.model_validate(QUERY_EXAMPLE)
+
+    assert query.from_ == 1796188800
+    assert query.to == 1796275200
+    assert query.bucket_s == 300
+
+
+def test_query_values_as_strings_are_accepted() -> None:
+    """Values arrive as strings in a query string, and are accepted."""
+    strings = {name: str(value) for name, value in QUERY_EXAMPLE.items()}
+
+    query = AveragesQuery.model_validate(strings)
+
+    assert (query.from_, query.to, query.bucket_s) == (1796188800, 1796275200, 300)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        {"from": 0, "to": 150000, "bucket_s": 300},
+        {"from": 0, "to": 3600, "bucket_s": 60},
+    ],
+)
+def test_allowed_query_is_accepted(query: dict[str, int]) -> None:
+    """Exactly 500 buckets, and a bucket of 60 seconds, are allowed."""
+    AveragesQuery.model_validate(query)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        {"from": 0, "to": 150001, "bucket_s": 300},
+        {"from": 0, "to": 3600, "bucket_s": 59},
+        {"from": -1, "to": 3600, "bucket_s": 300},
+        {"from": 3600, "to": 3600, "bucket_s": 300},
+        {"from": 3600, "to": 3000, "bucket_s": 300},
+    ],
+)
+def test_query_outside_allowed_values_is_rejected(query: dict[str, int]) -> None:
+    """More than 500 buckets, a short bucket, or a bad range is rejected."""
+    with pytest.raises(ValidationError):
+        AveragesQuery.model_validate(query)
+
+
+@pytest.mark.parametrize("name", ["from", "to", "bucket_s"])
+def test_query_missing_parameter_is_rejected(name: str) -> None:
+    """Each query parameter is required."""
+    query = {key: value for key, value in QUERY_EXAMPLE.items() if key != name}
+
+    with pytest.raises(ValidationError):
+        AveragesQuery.model_validate(query)
