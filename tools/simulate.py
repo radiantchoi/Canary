@@ -1,6 +1,9 @@
 """Sends readings to a running Canary server in place of the devices."""
 
+import json
 import math
+import urllib.error
+import urllib.request
 import zlib
 from typing import TypedDict
 
@@ -75,3 +78,31 @@ def backfill_times(now: int, days: int, interval: int) -> list[int]:
         Every `interval` seconds from `days` days before `now`, up to `now`.
     """
     return list(range(now - days * DAY_S, now + 1, interval))
+
+
+def send_reading(url: str, token: str, body: dict[str, object]) -> tuple[int, str]:
+    """Sends one reading to the server.
+
+    Args:
+        url: Where the server is, without a trailing slash.
+        token: The token the server expects.
+        body: The reading, sent as JSON.
+
+    Returns:
+        The status of the answer and its body as text, for an error status too.
+    """
+    request = urllib.request.Request(
+        url + "/api/readings",
+        data=json.dumps(body).encode(),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as error:
+        # The caller decides what an error status means, so it comes back as a result.
+        return error.code, error.read().decode()

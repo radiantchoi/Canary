@@ -1,8 +1,15 @@
 """Tests of the simulation script."""
 
+import json
+import threading
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from itertools import pairwise
 
-from tools.simulate import backfill_times, compute_reading
+import pytest
+
+from tools.simulate import backfill_times, compute_reading, send_reading
 
 WEEK_START = 1796188800
 DAY = 86400
@@ -107,3 +114,84 @@ def test_backfill_times_stop_before_now_when_the_interval_does_not_divide() -> N
 def test_backfill_times_of_a_week_every_minute() -> None:
     """A week every minute has one time per minute, plus now."""
     assert len(backfill_times(1796275200, 7, 60)) == 7 * 1440 + 1
+
+
+@dataclass
+class RecordedRequest:
+    """What the test server saw of one request."""
+
+    method: str
+    path: str
+    headers: dict[str, str]
+    body: bytes
+
+
+@dataclass
+class FakeServer:
+    """A server in a thread that records requests and gives a set answer."""
+
+    url: str
+    status: int = 201
+    answer: str = "{}"
+    requests: list[RecordedRequest] = field(default_factory=list)
+
+
+@pytest.fixture
+def fake_server() -> Iterator[FakeServer]:
+    """Runs a recording HTTP server on a free local port."""
+    httpd = HTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+    server = FakeServer(url=f"http://127.0.0.1:{httpd.server_port}")
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers["Content-Length"])
+            server.requests.append(
+                RecordedRequest(
+                    method=self.command,
+                    path=self.path,
+                    headers=dict(self.headers),
+                    body=self.rfile.read(length),
+                )
+            )
+            answer = server.answer.encode()
+            self.send_response(server.status)
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, format: str, *args: object) -> None:
+            """Keeps the test output quiet."""
+
+    httpd.RequestHandlerClass = Handler
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield server
+    httpd.shutdown()
+    httpd.server_close()
+    thread.join()
+
+
+def test_send_reading_posts_json_with_the_token(fake_server: FakeServer) -> None:
+    """A reading goes as a JSON POST with the bearer token, and the answer returns."""
+    fake_server.answer = '{"ok": true}'
+    body: dict[str, object] = {"device": "living-room", "co2_ppm": 812}
+
+    result = send_reading(fake_server.url, "secret-token", body)
+
+    assert result == (201, '{"ok": true}')
+    [request] = fake_server.requests
+    assert request.method == "POST"
+    assert request.path == "/api/readings"
+    assert request.headers["Authorization"] == "Bearer secret-token"
+    assert request.headers["Content-Type"] == "application/json"
+    assert json.loads(request.body) == body
+
+
+def test_send_reading_returns_an_error_status(fake_server: FakeServer) -> None:
+    """An error status comes back as a result, not as an exception."""
+    fake_server.status = 422
+    fake_server.answer = '{"detail": "bad"}'
+
+    result = send_reading(fake_server.url, "secret-token", {"device": "bedroom"})
+
+    assert result == (422, '{"detail": "bad"}')

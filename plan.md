@@ -44,10 +44,10 @@
 - [x] **T2.2 IMPL:** `backfill_times`.
 
 ### T3: Sending one reading
-- [ ] **T3.1 TEST:** A `http.server.HTTPServer` on `127.0.0.1` port `0`, in a thread, records each request and answers with a status and body the test sets.
+- [x] **T3.1 TEST:** A `http.server.HTTPServer` on `127.0.0.1` port `0`, in a thread, records each request and answers with a status and body the test sets.
   - Answering `201` with `{"ok": true}`: `send_reading("http://127.0.0.1:<port>", "secret-token", {"device": "living-room", "co2_ppm": 812})` returns `(201, '{"ok": true}')`; the server saw method `POST`, path `/api/readings`, `Authorization: Bearer secret-token`, `Content-Type: application/json`, and a body that parses to the dict sent.
   - Answering `422` with `{"detail": "bad"}`: it returns `(422, '{"detail": "bad"}')` and raises nothing.
-- [ ] **T3.2 IMPL:** `send_reading`.
+- [x] **T3.2 IMPL:** `send_reading`.
 
 ### T4: The command
 - [ ] **T4.1 TEST:** `main` with a fake `send` that records its calls and returns `(201, "{}")`, `now` returning `1796275200`, and a fake `sleep`. "Token" means `environ = {"CANARY_TOKEN": "secret-token"}`.
