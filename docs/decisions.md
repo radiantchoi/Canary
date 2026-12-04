@@ -3,6 +3,21 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The body of a reading is validated with strict types
+- **Decision:** `ReadingRequest` validates in Pydantic's strict mode. An integer field accepts only a JSON integer, so `"812"`, `812.0`, and `true` are rejected with `422`. A number field accepts an integer or a float, but not a string or `true`. Query parameters are not strict, because they arrive as strings. Fields the spec does not name are ignored.
+- **Reason:** The devices and the simulation script send numbers as numbers, so nothing is lost, and `true` is never stored as 1 ppm.
+- **Alternatives:** Pydantic's default lax mode, which turns `"812"` and `812.0` into 812 and `true` into 1.
+- **Verified:** On 2026-12-05 with Pydantic 2.14.4: in lax mode `"812"`, `812.0`, and `true` were accepted for an `int` field; in strict mode all three were rejected, and `23` was accepted for a `float` field as `23.0`.
+
+### 2026-12-05 `verdict.py` judges stale and the accuracy range too
+- **Decision:** `app/features/readings/verdict.py` holds every judgment of a device's state, as pure functions on plain values: the ventilation verdict, `stale`, and `outside_accuracy_range`, with their thresholds. It imports nothing from the project.
+- **Reason:** `service.py` stays a flow that joins the parts, and the judgments are tested without a database or schemas.
+- **Alternatives:** `stale` and `outside_accuracy_range` in `service.py`.
+
+### 2026-12-05 Tests of `app/core/` go in `tests/core/`
+- **Decision:** `tests/` gets a `core/` folder for the tests of `app/core/`, next to `readings/`, `dashboard/`, and `tools/`.
+- **Reason:** The tests mirror the code, and `app/core/` is shared by every feature, so its tests belong to none of them.
+
 ### 2026-12-05 The simulation script: backfill and live
 - **Decision:** `tools/simulate.py` belongs to the Readings spec. `backfill --days N` fills the past with readings that carry `measured_at`; `live` sends one reading for each device every interval until stopped. Both take `--url`, `--device`, `--interval`, and `--seed`, and read the token from `CANARY_TOKEN`. A reading is computed from the seed, the device, and the time alone; its CO2 crosses 800 and 1000 both ways within a day. The script sends with the standard library.
 - **Reason:** A graph needs days of data at once, and the cards need readings that keep coming. A CO2 that crosses both thresholds lets the verdict be seen changing. Readings that depend only on their inputs can be tested, and no dependency is added for a tool.
