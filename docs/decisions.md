@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The simulation script works against the real server
+- **Decision:** `tools/simulate.py` is the way to fill a running server with readings; no change to the script or the server is needed.
+- **Reason:** Run against the server of `develop`, `backfill` and `live` stored every reading they sent, and the query endpoints answered from them.
+- **Verified:** On 2026-12-05 on the Mac, on `develop` `ffe17aa`, with `uv run uvicorn app.main:app --port 8765` and a new database: `backfill --days 1` sent 1,441 readings per device in 3 seconds and exited 0; `live --interval 30`, stopped by `timeout` after 75 seconds, added 3 per device. The table then held 1,444 rows for each of `living-room` and `bedroom`, every one with `measured_at`. `GET /api/devices` gave both devices, not stale; `GET /api/devices/living-room/averages` over the last 24 hours with `bucket_s=300` gave 289 points. Every request was answered with `201` or `200`.
+
 ### 2026-12-05 A plan names no function with more than five parameters
 - **Decision:** The helper `store(connection, device, measured_at, (co2_ppm, temperature_c, humidity_percent))` in `tests/readings/test_aggregation.py` stays as the hand wrote it. A plan does not name a function, test helpers included, with more than five parameters, Ruff's `max-args`.
 - **Reason:** The plan gave the helper six parameters, which `PLR0913` rejects, so it could not be followed as written. The tuple reads clearly and keeps the lint rule.
