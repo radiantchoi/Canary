@@ -35,14 +35,14 @@
 - [x] **T1.2 IMPL:** `Settings` as described in Interfaces.
 
 ### T2: Database connection and table
-- [ ] **T2.1 TEST:** In `tests/core/test_database.py`:
+- [x] **T2.1 TEST:** In `tests/core/test_database.py`:
   - After `create_schema(connect(":memory:"))`, `sqlite_master` holds a table named `readings` and an index named `idx_readings_device_measured_at`.
   - `PRAGMA table_info(readings)` gives, in this order, (name, type, notnull): (`measured_at`, `INTEGER`, 1), (`device`, `TEXT`, 1), (`co2_ppm`, `INTEGER`, 1), (`temperature_c`, `REAL`, 1), (`humidity_percent`, `REAL`, 1), (`rssi_dbm`, `INTEGER`, 0), (`uptime_s`, `INTEGER`, 0).
   - `PRAGMA index_info(idx_readings_device_measured_at)` gives the columns `device`, `measured_at`, in this order.
   - Calling `create_schema` twice on one connection raises nothing.
   - On a file `tmp_path / "canary.sqlite3"`: `create_schema`, insert one row (`1796274300, 'living-room', 812, 23.4, 41.2, NULL, NULL`), close, `connect` again and `create_schema` again: `SELECT COUNT(*) FROM readings` is 1.
   - A connection from `connect(str(tmp_path / "canary.sqlite3"))` runs `SELECT 1` in a `threading.Thread` other than the one that opened it, and gets `1` with no `sqlite3.ProgrammingError`.
-- [ ] **T2.2 IMPL:** `connect` and `create_schema` as described in Interfaces. The SQL is the spec's, with `IF NOT EXISTS`.
+- [x] **T2.2 IMPL:** `connect` and `create_schema` as described in Interfaces. The SQL is the spec's, with `IF NOT EXISTS`.
 
 ### T3: Domain exception and its response
 - [ ] **T3.1 TEST:** In `tests/core/test_exceptions.py`: a `FastAPI()` app made in the test, with `register_exception_handlers(app)` and a route `GET /protected` that raises `InvalidTokenError`. `TestClient(app).get("/protected")` gives status `401`, JSON body `{"detail": "Invalid or missing token"}`, and header `WWW-Authenticate` equal to `Bearer`.
