@@ -13,4 +13,4 @@ The rules for this repository are in the documents imported below. Read all of t
 - **Out of scope:** access from outside the home network, HTTPS, and user accounts.
 - **Target users:** the people living in the home.
 - **Language:** Documents that agents read are in English and short. `README.md` is in Korean. Talk with the human in Korean.
-- **Host:** GitHub, `radiantchoi/Canary`. Read the result of the automatic verification of `develop` with `gh run list --branch develop --workflow verify --limit 1 --json databaseId,status,conclusion,headSha`; the run of your integration is the one whose `headSha` is the merge commit on `develop`. While it is still running, `gh run watch <databaseId> --exit-status` waits for it. Wait up to 10 minutes.
+- **Host:** GitHub, `radiantchoi/Canary`. Read the result of the automatic verification of `develop` with `gh run list --branch develop --workflow verify --limit 1 --json databaseId,status,conclusion,headSha`; the run of your integration is the one whose `headSha` is the merge commit on `develop`. While it is still running, `gh run watch <databaseId> --exit-status` waits for it. Wait up to 5 minutes.
