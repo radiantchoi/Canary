@@ -139,3 +139,117 @@ def test_post_with_a_body_that_is_not_json_is_unprocessable(
     )
 
     assert response.status_code == 422
+
+
+def test_get_devices_without_readings_is_empty(client: TestClient) -> None:
+    """With no readings, the list of devices is empty; reading needs no token."""
+    response = client.get("/api/devices")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_get_devices_gives_each_devices_state(client: TestClient) -> None:
+    """Each device is answered with its verdict, staleness, accuracy, and latest."""
+    post(client, "living-room", 1200, NOW - 300)
+    post(
+        client,
+        "living-room",
+        1042,
+        NOW - 240,
+        {"rssi_dbm": -58, "uptime_s": 86400},
+    )
+
+    response = client.get("/api/devices")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "device": "living-room",
+            "ventilation_needed": True,
+            "stale": False,
+            "outside_accuracy_range": [],
+            "latest": {
+                "device": "living-room",
+                "co2_ppm": 1042,
+                "temperature_c": 23.4,
+                "humidity_percent": 41.2,
+                "rssi_dbm": -58,
+                "uptime_s": 86400,
+                "measured_at": NOW - 240,
+            },
+        }
+    ]
+
+
+def test_get_devices_orders_by_device_and_marks_stale_and_inaccurate(
+    client: TestClient,
+) -> None:
+    """Devices come in order of name; stale and outside-range values are marked."""
+    post(client, "living-room", 812, NOW - 601)
+    post(client, "bedroom", 380, NOW - 60)
+
+    response = client.get("/api/devices")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "device": "bedroom",
+            "ventilation_needed": False,
+            "stale": False,
+            "outside_accuracy_range": ["co2_ppm"],
+            "latest": {
+                "device": "bedroom",
+                "co2_ppm": 380,
+                "temperature_c": 23.4,
+                "humidity_percent": 41.2,
+                "rssi_dbm": None,
+                "uptime_s": None,
+                "measured_at": NOW - 60,
+            },
+        },
+        {
+            "device": "living-room",
+            "ventilation_needed": False,
+            "stale": True,
+            "outside_accuracy_range": [],
+            "latest": {
+                "device": "living-room",
+                "co2_ppm": 812,
+                "temperature_c": 23.4,
+                "humidity_percent": 41.2,
+                "rssi_dbm": None,
+                "uptime_s": None,
+                "measured_at": NOW - 601,
+            },
+        },
+    ]
+
+
+def test_a_rejected_reading_is_not_stored(client: TestClient) -> None:
+    """After the failing requests of the posting tests, no device has a reading."""
+    client.post("/api/readings", json=EXAMPLE)
+    client.post(
+        "/api/readings", json={}, headers={"Authorization": "Bearer wrong-token"}
+    )
+    client.post(
+        "/api/readings",
+        json={key: value for key, value in EXAMPLE.items() if key != "co2_ppm"},
+        headers=AUTH,
+    )
+    client.post("/api/readings", json={**EXAMPLE, "co2_ppm": "812"}, headers=AUTH)
+    client.post(
+        "/api/readings",
+        json={**EXAMPLE, "measured_at": int(time.time()) + 3600},
+        headers=AUTH,
+    )
+    client.post(
+        "/api/readings",
+        content="not json",
+        headers={**AUTH, "Content-Type": "application/json"},
+    )
+
+    response = client.get("/api/devices")
+
+    assert response.status_code == 200
+    assert response.json() == []
