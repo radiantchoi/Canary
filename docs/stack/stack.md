@@ -3,8 +3,8 @@
 ## Tech Stack
 - **Core:** Python 3.13, managed with uv. FastAPI, served by uvicorn with one worker. Pydantic 2 and pydantic-settings. Exact versions are in `uv.lock`.
 - **Database:** SQLite, through the standard library's `sqlite3`. No ORM.
-- **Dashboard:** static HTML, CSS, and JavaScript, served by the same server. The browser draws the graphs from the API.
-- **Tools:** Ruff for linting and formatting, mypy in strict mode, pytest with `httpx2` for the test client.
+- **Dashboard:** static HTML, CSS, and JavaScript, served by the same server. The browser draws the graphs from the API, with uPlot, whose files are kept in the repository.
+- **Tools:** Ruff for linting and formatting, mypy in strict mode, pytest with `httpx2` for the test client. Node 24 and its built-in test runner for the dashboard's JavaScript, with no npm packages and no JavaScript linter.
 - **Runtime target:** a Raspberry Pi 1 Model B (ARMv6, 32-bit), assumed to have 256 MB of memory, reachable only inside the home network. Development and verification happen on other machines. No development tools go on the Pi.
 
 ## Project Structure
@@ -28,11 +28,11 @@ Canary/                               # Repository root
 │   │   │   └── router.py             # API endpoints
 │   │   └── dashboard/
 │   │       ├── router.py             # Serves the page
-│   │       └── static/               # HTML, JavaScript, CSS
+│   │       └── static/               # HTML, JavaScript, CSS; logic.js holds what is tested; vendor/ holds uPlot
 │   │
 │   └── main.py                       # Entry point (app init, router inclusion)
 │
-├── tests/                            # Test suite, mirroring the features
+├── tests/                            # Test suite, mirroring the features: test_*.py for pytest, *.test.js for Node
 │   ├── readings/
 │   └── dashboard/
 ├── tools/
@@ -53,8 +53,8 @@ Validation, storage, aggregation, and the verdict each have their own file so th
 Use these exact commands. Do not guess alternatives.
 - **Install:** `uv sync`
 - **Build:** none. There is no build step.
-- **Test (all):** `uv run pytest`
-- **Test (single):** `uv run pytest tests/readings/test_verdict.py::test_name`
+- **Test (all):** `uv run pytest && node --test "tests/**/*.test.js"`
+- **Test (single):** `uv run pytest tests/readings/test_verdict.py::test_name`, or `node --test tests/dashboard/logic.test.js` for JavaScript
 - **Lint / Format:** `uv run ruff check --fix . && uv run ruff format .`
 - **Typecheck:** `uv run mypy`
 - **Verify:** `scripts/verify` *(the single entry point: it runs every check a change must pass, from a fresh checkout. The integration command and the automatic verification run it.)*
@@ -97,6 +97,7 @@ The server must run on the Raspberry Pi 1 described in Tech Stack.
 - Use pytest.
 - Keep services testable without HTTP by passing their dependencies explicitly.
 - Give each test its own database: in memory or in a temporary folder.
+- The dashboard's JavaScript keeps what it computes in functions that touch neither the document nor the network, so that Node can test them without a browser.
 
 **7. Lint Enforcement (Ruff)**
 These rules are enabled, with their thresholds, in `pyproject.toml`:
