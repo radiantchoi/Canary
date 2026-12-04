@@ -55,6 +55,11 @@ The text of the page is in Korean. The layout is one column, made for a phone; o
 - Its files are kept in the repository, in `app/features/dashboard/static/vendor/`, unchanged from the npm package: `dist/uPlot.iife.min.js`, `dist/uPlot.min.css`, and `LICENSE`. The page loads nothing from outside the server, because the home network may have no way out.
 - uPlot takes the time of a point in unix seconds, so `start` is passed as it is. A bucket with no Point is passed as `null`, which breaks the line.
 
+### Logic and Its Tests
+- What the page computes is kept apart from what it shows. The computing is in `app/features/dashboard/static/logic.js`: functions that take values and return values, and touch neither the document nor the network. It holds at least: choosing the Status of a Device item, the text for when a reading was measured, `from`, `to`, and `bucket_s` for a Range, and turning Points into the arrays uPlot draws, with `null` for a bucket without a Point.
+- The rest of the page's script reads the API, calls these functions, and changes the document. It is visual work, checked by eye.
+- `logic.js` is a JavaScript module. The page loads it, and so do its tests, which are in `tests/dashboard/` in files named `*.test.js` and run with Node's built-in test runner. No npm package is used.
+
 ## Interaction Flow
 - Opening the page
   - The page asks for the device list and shows the cards.

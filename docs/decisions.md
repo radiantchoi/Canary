@@ -3,6 +3,12 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The dashboard's logic is tested with Node's test runner
+- **Decision:** What the dashboard computes is in `static/logic.js`, functions that touch neither the document nor the network. Its tests are `tests/dashboard/*.test.js`, run by `node --test "tests/**/*.test.js"`, which `scripts/verify` now runs after pytest. No npm package and no `package.json` are used, and JavaScript has no linter. `scripts/verify` does not install Node: the machine must have it. The rest of the page's script stays visual work, checked by a person.
+- **Reason:** A hand's work is reviewed by its tests. Without a test tool for JavaScript, the page's logic would reach `develop` with only a person's look at the screen as its check.
+- **Alternatives:** Checking all of the page by eye; a browser test tool driven from pytest, which needs a browser on every machine that verifies.
+- **Verified:** On 2026-12-05 on the Mac with Node 24.23.0, a test file imported a browser module with `import`/`export` and passed with no `package.json`; with no test file matching, `node --test "tests/**/*.test.js"` exits 0. Read from the list of the hosted runner image 20261129.15: Node.js 24.22.3.
+
 ### 2026-12-05 The graphs are drawn with uPlot, kept in the repository
 - **Decision:** The dashboard draws its graphs with uPlot 1.6.32. Its script, its style sheet, and its license are committed under `app/features/dashboard/static/vendor/`, unchanged. The page loads nothing from another server.
 - **Reason:** uPlot is made for time series and takes the time in unix seconds, which is what the API returns. It is two files (51 KB and 2 KB) with no dependency and needs no build step. Computing ticks and time labels by hand is fiddly code that tests catch poorly, in a part a person has to check by eye. The server is used only inside the home network, so a file from a CDN might not load.
