@@ -62,8 +62,8 @@
 - [x] **T4.3 REFACTOR:** If `main` is long, split it into one function per mode.
 
 ## 4. Definition of Done
-- [ ] `uv run python tools/simulate.py backfill --days 7` and `uv run python tools/simulate.py live` send readings as the spec describes, and stop with a message on a missing token or an answer other than `201`.
-- [ ] The verify command passes
+- [x] `uv run python tools/simulate.py backfill --days 7` and `uv run python tools/simulate.py live` send readings as the spec describes, and stop with a message on a missing token or an answer other than `201`.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
