@@ -65,7 +65,7 @@ Use these exact commands. Do not guess alternatives.
 - Use Ruff for linting and formatting. It covers [PEP 8](https://peps.python.org/pep-0008/) and import sorting.
 - Manage dependencies with uv and `pyproject.toml`.
 - **Readability first:** Prefer the form that reads best. Use what Python 3.13 offers where it helps.
-- **Type aliases:** Declare them with the `type` statement, for example `type Co2Ppm = Annotated[int, Field(ge=0, le=40_000)]`.
+- **Type aliases:** Declare them with the `type` statement.
 - **Docstrings:** Write Google-style docstrings for all public modules, functions, and classes.
 - **Explicit over implicit:** Do not rely on module-level mutable state or implicit globals.
 
