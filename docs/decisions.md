@@ -3,6 +3,14 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 What Readings leaves out
+- **Decision:** Readings does not delete old readings, does not accept several readings in one request, does not reject a reading that repeats a stored `device` and `measured_at`, and sends no notifications. The Out of Scope section of `docs/features/Readings.md` lists them, with what the query API left out.
+- **Reason:** An implementer must not add them unasked. At one reading a minute, two devices store about a million rows a year, which SQLite holds without deleting for now.
+
+### 2026-12-05 The token is checked before the body
+- **Decision:** `POST /api/readings` checks the token first. A request with a wrong token and a wrong body is answered with `401`.
+- **Reason:** A request without the token learns nothing about what a valid body looks like.
+
 ### 2026-12-05 The server names the values outside the accuracy range
 - **Decision:** Each item of `GET /api/devices` has `outside_accuracy_range`: the names of the fields of the latest reading whose value is outside the range in which the SCD41 specifies its accuracy (`co2_ppm` 400 to 5000, `temperature_c` -10 to 60). The server judges this when it builds the response; the ranges are only in the server's code. The dashboard marks the named values and knows no range. The verdict uses such a value like any other, and the averages do not mark it.
 - **Reason:** Validation accepts everything the sensor can report, and judging a value inaccurate is the application's job. With the ranges on the server, what is known about the sensor is in one place. The verdict does not change: below 400 is "not needed" and above 5000 is "needed" in any case. Marking single values inside an average would complicate the response, and a value that stands out is visible in a graph.

@@ -1,7 +1,7 @@
 # Feature Spec: Readings
 
 ## Overview
-[Single liner for this Feature]
+Receives readings from the devices, stores them, and tells the dashboard each device's current state and its averages over time.
 
 ## Data and Models
 
@@ -150,12 +150,33 @@ The verdict is not stored. It is computed when asked for: it is "needed" exactly
   - `422 Unprocessable Entity`: a parameter is missing or breaks the allowed values. Only the status code is part of the interface.
 
 ## Service Flow
-- Step 1: [Receiving request and emitting response process step by step]
+
+### Receive a Reading
+- Step 1: Check the token. If it is missing or wrong, answer `401`. The body is not looked at before this.
+- Step 2: Validate the body against the allowed values of a Reading. If it breaks them, answer `422`.
+- Step 3: If the body has no `measured_at`, set it to the server's time.
+- Step 4: Store the reading in one transaction.
+- Step 5: Answer `201` with the stored Reading.
+
+### List the Devices
+- Step 1: Find the latest reading of each device.
+- Step 2: Compute the Ventilation Verdict of each device.
+- Step 3: Set `stale` from the server's time, and `outside_accuracy_range` from the Accuracy Range.
+- Step 4: Answer `200` with the items in order of `device`.
+
+### Averages of a Device
+- Step 1: Validate the parameters. If one is missing or breaks the allowed values, answer `422`.
+- Step 2: Average the device's readings in the range per bucket, in SQL.
+- Step 3: Answer `200` with the points in order of `start`.
 
 ## Out of Scope
 - An endpoint that returns stored readings as they are, without averaging.
 - The lowest and highest value of a bucket.
 - Deleting or renaming a device.
+- Deleting old readings. The table only grows.
+- Several readings in one request.
+- Rejecting a reading because one with the same `device` and `measured_at` is already stored.
+- Sending notifications. The verdict is shown only on the dashboard.
 
 ## Units of Work
 Whoever plans the work (the head, when roles are used) maintains this list. Each unit is one feature branch with its own `plan.md`; leave Branch empty until the unit is planned. Where a unit stands is read from git (`scripts/integrate --status`), not written here.

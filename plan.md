@@ -25,11 +25,11 @@
 - [x] **T2.2 VERIFY:** `scripts/verify` passes.
 
 ### T3: Remaining sections
-- [ ] **T3.1 CHANGE:** Fill in Overview, Service Flow, and Out of Scope.
-- [ ] **T3.2 VERIFY:** `scripts/verify` passes.
+- [x] **T3.1 CHANGE:** Fill in Overview, Service Flow, and Out of Scope.
+- [x] **T3.2 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] `docs/features/Readings.md` has no placeholder left except the Units of Work list
-- [ ] The verify command passes
+- [x] `docs/features/Readings.md` has no placeholder left except the Units of Work list
+- [x] The verify command passes
 
 ## 5. Blocked
