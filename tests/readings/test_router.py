@@ -30,9 +30,7 @@ EXAMPLE = {
 
 
 @pytest.fixture
-def client(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> Iterator[TestClient]:
+def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:
     """A test client whose server runs in `tmp_path` with a fixed token and time."""
     monkeypatch.delenv("CANARY_TOKEN", raising=False)
     monkeypatch.delenv("CANARY_DATABASE_PATH", raising=False)

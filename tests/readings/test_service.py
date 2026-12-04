@@ -10,9 +10,9 @@ from app.core.database import connect, create_schema
 from app.features.readings import service
 from app.features.readings.repository import latest_readings
 from app.features.readings.schemas import (
+    AveragePoint,
     Averages,
     AveragesQuery,
-    AveragePoint,
     DeviceState,
     Reading,
     ReadingRequest,
