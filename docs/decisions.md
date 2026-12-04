@@ -3,6 +3,30 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 What Readings leaves out
+- **Decision:** Readings does not delete old readings, does not accept several readings in one request, does not reject a reading that repeats a stored `device` and `measured_at`, and sends no notifications. The Out of Scope section of `docs/features/Readings.md` lists them, with what the query API left out.
+- **Reason:** An implementer must not add them unasked. At one reading a minute, two devices store about a million rows a year, which SQLite holds without deleting for now.
+
+### 2026-12-05 The token is checked before the body
+- **Decision:** `POST /api/readings` checks the token first. A request with a wrong token and a wrong body is answered with `401`.
+- **Reason:** A request without the token learns nothing about what a valid body looks like.
+
+### 2026-12-05 The server names the values outside the accuracy range
+- **Decision:** Each item of `GET /api/devices` has `outside_accuracy_range`: the names of the fields of the latest reading whose value is outside the range in which the SCD41 specifies its accuracy (`co2_ppm` 400 to 5000, `temperature_c` -10 to 60). The server judges this when it builds the response; the ranges are only in the server's code. The dashboard marks the named values and knows no range. The verdict uses such a value like any other, and the averages do not mark it.
+- **Reason:** Validation accepts everything the sensor can report, and judging a value inaccurate is the application's job. With the ranges on the server, what is known about the sensor is in one place. The verdict does not change: below 400 is "not needed" and above 5000 is "needed" in any case. Marking single values inside an average would complicate the response, and a value that stands out is visible in a graph.
+- **Alternatives:** The dashboard holds the ranges and judges; a mark on each bucket of the averages; leaving such a reading out of the verdict.
+
+### 2026-12-05 A device whose readings stopped is marked stale
+- **Decision:** Each item of `GET /api/devices` has `stale`, true when the device's latest reading is more than 600 seconds older than the server's time. `ventilation_needed` still gives the last verdict; the dashboard shows a stale device as having lost its data instead of showing that verdict. The 600 seconds are a first value, to be corrected once the interval at which a device sends is decided.
+- **Reason:** When a device loses power or Wi-Fi, its last verdict would otherwise stay on the screen as if it were current. The server judges it because `measured_at` is in most cases the server's own time, and a browser's clock can differ from it.
+- **Alternatives:** The dashboard compares `measured_at` with the browser's clock; the verdict of a stale device becomes a third value, "unknown".
+
+### 2026-12-05 Query API of Readings
+- **Decision:** Two endpoints read the data. `GET /api/devices` returns each device's latest reading and its ventilation verdict. `GET /api/devices/{device}/averages` returns one device's readings averaged per bucket of time, with `from`, `to`, and `bucket_s` chosen by the caller and at most 500 buckets in a response. Neither needs a token. The verdict is computed when asked for and is not stored. A device name without readings gives an empty result, not an error. `docs/features/Readings.md` holds the details.
+- **Reason:** The dashboard is a static page in a browser, so a token in it would be readable in the page source; the server is reachable only inside the home network, and reading changes nothing. The length of a bucket depends on what a screen shows, and the limit of 500 protects the memory of the Pi. A computed verdict keeps the database at one table and stays right when a reading with an earlier `measured_at` is stored late. A device exists only as its readings, so there is nothing to check a name against.
+- **Alternatives:** A token on the read endpoints; ranges fixed by the server, such as the last 24 hours; a stored verdict per device; `404` for a device name without readings. Left out for now: stored readings without averaging, the lowest and highest value of a bucket, and deleting or renaming a device.
+- **Verified:** On 2026-12-05 on the Mac with SQLite 3.53.1, on a table of 2 devices with one reading a minute for 30 days (86,400 rows): the verdict from one query matched the rule followed reading by reading at all 1,440 sampled times; averaging 24 hours into 289 buckets took 0.4 ms, 7 days into 337 buckets 1.3 ms, and 30 days into 361 buckets 7.5 ms. Both queries use the index on `(device, measured_at)`. Not measured on the Pi.
+
 ### 2026-12-05 Wait up to 5 minutes for the verification of `develop`
 - **Decision:** After an integration, an agent waits up to 5 minutes for the automatic verification of `develop`. `AGENTS.md` holds the value.
 - **Reason:** The first run took 18 seconds. The margin covers a test suite that grows and a queue on the hosted runners.

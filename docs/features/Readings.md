@@ -1,7 +1,7 @@
 # Feature Spec: Readings
 
 ## Overview
-[Single liner for this Feature]
+Receives readings from the devices, stores them, and tells the dashboard each device's current state and its averages over time.
 
 ## Data and Models
 
@@ -42,6 +42,18 @@ Whether a room needs ventilation is judged from `co2_ppm` alone, with hysteresis
 
 Each device has its own verdict, which follows from that device's readings in order of `measured_at`. A device with no verdict yet starts at "not needed".
 
+### Accuracy Range
+The SCD41 specifies its accuracy only inside these ranges (datasheet 1.5). Both ends are inside.
+
+| Field | Accuracy range |
+|---|---|
+| `co2_ppm` | 400 to 5000 |
+| `temperature_c` | -10 to 60 |
+
+`humidity_percent` has no narrower range: its accuracy is specified for all of 0 to 100.
+
+A value outside its range is stored and used like any other, also for the verdict. The server judges it when it answers "List the Devices", and names the field in `outside_accuracy_range`. The averages do not mark such values.
+
 ## API Interface (Endpoints)
 
 ### 1. Receive a Reading
@@ -66,11 +78,105 @@ Each device has its own verdict, which follows from that device's readings in or
   - `401 Unauthorized`: the token is missing or wrong. The two cases are not told apart.
   - `422 Unprocessable Entity`: the body breaks the format or the allowed values. The response body is FastAPI's default validation error.
 
+### 2. List the Devices
+- Summary: The current state of every device: its latest reading and its ventilation verdict.
+- Method: `GET /api/devices`
+- Request(Input)
+  - No header and no parameters. Reading needs no token.
+- Response(Output)
+  - `200 OK`: a JSON array with one item for each device that has a reading, in order of `device`. With no readings, an empty array.
+    ```json
+    [
+      {
+        "device": "living-room",
+        "ventilation_needed": true,
+        "stale": false,
+        "outside_accuracy_range": [],
+        "latest": {
+          "device": "living-room",
+          "co2_ppm": 1042,
+          "temperature_c": 23.4,
+          "humidity_percent": 41.2,
+          "rssi_dbm": -58,
+          "uptime_s": 86400,
+          "measured_at": 1796274300
+        }
+      }
+    ]
+    ```
+    - `latest`: the device's Reading with the greatest `measured_at`. If several share it, the one stored last.
+    - `ventilation_needed`: the device's Ventilation Verdict after all of its readings.
+    - `stale`: true when `measured_at` of `latest` is more than 600 seconds before the server's time. The device has stopped sending, and `ventilation_needed` is only its last verdict.
+    - `outside_accuracy_range`: the names of the fields of `latest` whose value is outside its Accuracy Range, in the order `co2_ppm`, `temperature_c`. Usually empty; for a reading of 380 ppm, `["co2_ppm"]`.
+
+The verdict is not stored. It is computed when asked for: it is "needed" exactly when the device's latest reading outside 801 to 999 is 1000 or more. A reading stored late with an earlier `measured_at` therefore needs no correction.
+
+### 3. Averages of a Device
+- Summary: The readings of one device in a time range, averaged per bucket of time, for a graph.
+- Method: `GET /api/devices/{device}/averages`
+- Request(Input)
+  - No header. Reading needs no token.
+  - Path `device`: a device name, with the allowed values of `device` in a Reading.
+  - Query, all required:
+
+    | Parameter | Type | Allowed values | Meaning |
+    |---|---|---|---|
+    | `from` | integer | 0 or more | Unix seconds. Readings with `measured_at` at or after it are used. |
+    | `to` | integer | More than `from` | Unix seconds. Readings with `measured_at` before it are used. |
+    | `bucket_s` | integer | 60 or more, and `(to - from) / bucket_s` at most 500 | Length of a bucket in seconds |
+
+  - Example: `GET /api/devices/living-room/averages?from=1796188800&to=1796275200&bucket_s=300`
+- Response(Output)
+  - `200 OK`:
+    ```json
+    {
+      "device": "living-room",
+      "bucket_s": 300,
+      "points": [
+        {
+          "start": 1796274300,
+          "co2_ppm_avg": 812.4,
+          "temperature_c_avg": 23.4,
+          "humidity_percent_avg": 41.2,
+          "count": 5
+        }
+      ]
+    }
+    ```
+    - A reading belongs to the bucket whose `start` is `measured_at / bucket_s * bucket_s`, with integer division. When `from` is not a multiple of `bucket_s`, the first `start` is before `from`, and that bucket holds only the readings at or after `from`.
+    - `points` is in order of `start`. A bucket with no reading is left out.
+    - The three averages are numbers, not rounded. `count` is the number of readings in the bucket.
+    - A device with no reading in the range, or a name no device has used, gives an empty `points`, not an error.
+  - `422 Unprocessable Entity`: a parameter is missing or breaks the allowed values. Only the status code is part of the interface.
+
 ## Service Flow
-- Step 1: [Receiving request and emitting response process step by step]
+
+### Receive a Reading
+- Step 1: Check the token. If it is missing or wrong, answer `401`. The body is not looked at before this.
+- Step 2: Validate the body against the allowed values of a Reading. If it breaks them, answer `422`.
+- Step 3: If the body has no `measured_at`, set it to the server's time.
+- Step 4: Store the reading in one transaction.
+- Step 5: Answer `201` with the stored Reading.
+
+### List the Devices
+- Step 1: Find the latest reading of each device.
+- Step 2: Compute the Ventilation Verdict of each device.
+- Step 3: Set `stale` from the server's time, and `outside_accuracy_range` from the Accuracy Range.
+- Step 4: Answer `200` with the items in order of `device`.
+
+### Averages of a Device
+- Step 1: Validate the parameters. If one is missing or breaks the allowed values, answer `422`.
+- Step 2: Average the device's readings in the range per bucket, in SQL.
+- Step 3: Answer `200` with the points in order of `start`.
 
 ## Out of Scope
-- [NOT-TO-IMPLEMENT for this feature]
+- An endpoint that returns stored readings as they are, without averaging.
+- The lowest and highest value of a bucket.
+- Deleting or renaming a device.
+- Deleting old readings. The table only grows.
+- Several readings in one request.
+- Rejecting a reading because one with the same `device` and `measured_at` is already stored.
+- Sending notifications. The verdict is shown only on the dashboard.
 
 ## Units of Work
 Whoever plans the work (the head, when roles are used) maintains this list. Each unit is one feature branch with its own `plan.md`; leave Branch empty until the unit is planned. Where a unit stands is read from git (`scripts/integrate --status`), not written here.
