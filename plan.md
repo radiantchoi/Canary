@@ -59,8 +59,8 @@
 - [x] **T3.2 IMPL:** `outside_accuracy_range` and its range constants.
 
 ## 4. Definition of Done
-- [ ] Given plain values, the module gives the verdict, `stale`, and `outside_accuracy_range` as the spec defines them.
-- [ ] The verify command passes
+- [x] Given plain values, the module gives the verdict, `stale`, and `outside_accuracy_range` as the spec defines them.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
