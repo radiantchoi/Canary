@@ -75,8 +75,8 @@
 - [x] **T4.3 REFACTOR:** If the router tests repeat the posting of readings, share it in a helper of the test file.
 
 ## 4. Definition of Done
-- [ ] A device can send a reading with the token, and anyone in the home network can read the devices' states and their averages, as the spec describes.
-- [ ] The verify command passes
+- [x] A device can send a reading with the token, and anyone in the home network can read the devices' states and their averages, as the spec describes.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
