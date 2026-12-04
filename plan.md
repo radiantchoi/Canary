@@ -26,13 +26,13 @@
 ## 3. Todo List
 
 ### T1: Settings
-- [ ] **T1.1 TEST:** In `tests/core/test_config.py`:
+- [x] **T1.1 TEST:** In `tests/core/test_config.py`:
   - With `CANARY_TOKEN=secret-token` and no `CANARY_DATABASE_PATH`, `Settings()` has `token == "secret-token"` and `database_path == "canary.sqlite3"`.
   - With `CANARY_TOKEN=secret-token` and `CANARY_DATABASE_PATH=/var/lib/canary/data.sqlite3`, `database_path == "/var/lib/canary/data.sqlite3"`.
   - With no `CANARY_TOKEN`, `Settings()` raises `pydantic.ValidationError`.
   - With `CANARY_TOKEN` set to the empty string, `Settings()` raises `pydantic.ValidationError`.
   - With no variables set and a file `.env` in `tmp_path` holding the line `CANARY_TOKEN=from-dotenv`, `Settings().token == "from-dotenv"`.
-- [ ] **T1.2 IMPL:** `Settings` as described in Interfaces.
+- [x] **T1.2 IMPL:** `Settings` as described in Interfaces.
 
 ### T2: Database connection and table
 - [ ] **T2.1 TEST:** In `tests/core/test_database.py`:
