@@ -78,6 +78,7 @@ Each device has its own verdict, which follows from that device's readings in or
       {
         "device": "living-room",
         "ventilation_needed": true,
+        "stale": false,
         "latest": {
           "device": "living-room",
           "co2_ppm": 1042,
@@ -92,6 +93,7 @@ Each device has its own verdict, which follows from that device's readings in or
     ```
     - `latest`: the device's Reading with the greatest `measured_at`. If several share it, the one stored last.
     - `ventilation_needed`: the device's Ventilation Verdict after all of its readings.
+    - `stale`: true when `measured_at` of `latest` is more than 600 seconds before the server's time. The device has stopped sending, and `ventilation_needed` is only its last verdict.
 
 The verdict is not stored. It is computed when asked for: it is "needed" exactly when the device's latest reading outside 801 to 999 is 1000 or more. A reading stored late with an earlier `measured_at` therefore needs no correction.
 

@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 A device whose readings stopped is marked stale
+- **Decision:** Each item of `GET /api/devices` has `stale`, true when the device's latest reading is more than 600 seconds older than the server's time. `ventilation_needed` still gives the last verdict; the dashboard shows a stale device as having lost its data instead of showing that verdict. The 600 seconds are a first value, to be corrected once the interval at which a device sends is decided.
+- **Reason:** When a device loses power or Wi-Fi, its last verdict would otherwise stay on the screen as if it were current. The server judges it because `measured_at` is in most cases the server's own time, and a browser's clock can differ from it.
+- **Alternatives:** The dashboard compares `measured_at` with the browser's clock; the verdict of a stale device becomes a third value, "unknown".
+
 ### 2026-12-05 Query API of Readings
 - **Decision:** Two endpoints read the data. `GET /api/devices` returns each device's latest reading and its ventilation verdict. `GET /api/devices/{device}/averages` returns one device's readings averaged per bucket of time, with `from`, `to`, and `bucket_s` chosen by the caller and at most 500 buckets in a response. Neither needs a token. The verdict is computed when asked for and is not stored. A device name without readings gives an empty result, not an error. `docs/features/Readings.md` holds the details.
 - **Reason:** The dashboard is a static page in a browser, so a token in it would be readable in the page source; the server is reachable only inside the home network, and reading changes nothing. The length of a bucket depends on what a screen shows, and the limit of 500 protects the memory of the Pi. A computed verdict keeps the database at one table and stays right when a reading with an earlier `measured_at` is stored late. A device exists only as its readings, so there is nothing to check a name against.
