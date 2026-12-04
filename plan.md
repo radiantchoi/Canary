@@ -41,7 +41,7 @@
 - [x] **T2.2 IMPL:** `latest_readings`.
 
 ### T3: The CO2 a verdict follows from
-- [ ] **T3.1 TEST:** Readings of one device are stored at `T`, `T + 60`, `T + 120`, ... in the order of the list, unless the scenario says otherwise.
+- [x] **T3.1 TEST:** Readings of one device are stored at `T`, `T + 60`, `T + 120`, ... in the order of the list, unless the scenario says otherwise.
   - Empty table: `band` is `{}`.
   - `living-room` `[1200, 900, 850]`: `{"living-room": 1200}`.
   - `living-room` `[1000, 800]`: `{"living-room": 800}`.
@@ -51,7 +51,7 @@
   - Stored `reading("living-room", 1200, T)` then `reading("living-room", 700, T)`: `{"living-room": 700}` (stored last).
   - `living-room` `[1200]`, `bedroom` `[700, 900]`, `kitchen` `[850]`: `{"living-room": 1200, "bedroom": 700}`.
   - `latest_co2_outside_band(connection, 500, 2000)` on `living-room` `[2100, 1500, 450, 900]`: `{"living-room": 450}` (the thresholds come from the arguments).
-- [ ] **T3.2 IMPL:** `latest_co2_outside_band`.
+- [x] **T3.2 IMPL:** `latest_co2_outside_band`.
 - [ ] **T3.3 REFACTOR:** If `latest_readings` and `latest_co2_outside_band` repeat the same SQL for picking the latest row, share it inside the module.
 
 ## 4. Definition of Done

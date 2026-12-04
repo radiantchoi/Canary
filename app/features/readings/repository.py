@@ -74,3 +74,37 @@ def latest_readings(connection: sqlite3.Connection) -> list[Reading]:
             uptime_s,
         ) in rows
     ]
+
+
+def latest_co2_outside_band(
+    connection: sqlite3.Connection, not_needed_up_to_ppm: int, needed_from_ppm: int
+) -> dict[str, int]:
+    """Read, for each device, the CO2 of its latest reading outside the band.
+
+    The band lies strictly between the two thresholds; a reading at or beyond
+    either one is outside it. The latest is the one with the greatest
+    `measured_at`; of several with that `measured_at`, the one stored last.
+
+    Args:
+        connection: The connection to read from.
+        not_needed_up_to_ppm: CO2 at or below which ventilation is not needed.
+        needed_from_ppm: CO2 at or above which ventilation is needed.
+
+    Returns:
+        The CO2 of each device that has a reading outside the band.
+    """
+    rows = connection.execute(
+        """
+        SELECT device, co2_ppm
+        FROM (
+          SELECT device, co2_ppm, ROW_NUMBER() OVER (
+            PARTITION BY device ORDER BY measured_at DESC, rowid DESC
+          ) AS position
+          FROM readings
+          WHERE co2_ppm <= ? OR co2_ppm >= ?
+        )
+        WHERE position = 1
+        """,
+        (not_needed_up_to_ppm, needed_from_ppm),
+    ).fetchall()
+    return {device: co2_ppm for device, co2_ppm in rows}
