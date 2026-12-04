@@ -50,6 +50,11 @@ The text of the page is in Korean. The layout is one column, made for a phone; o
     - `아직 받은 읽기가 없습니다`: in place of the cards and the graphs, when the device list is empty.
     - `서버에 연결할 수 없습니다`: above the cards, while the last request to the API has failed.
 
+### Drawing the Graphs
+- The graphs are drawn with [uPlot](https://github.com/leeoniya/uPlot) 1.6.32.
+- Its files are kept in the repository, in `app/features/dashboard/static/vendor/`, unchanged from the npm package: `dist/uPlot.iife.min.js`, `dist/uPlot.min.css`, and `LICENSE`. The page loads nothing from outside the server, because the home network may have no way out.
+- uPlot takes the time of a point in unix seconds, so `start` is passed as it is. A bucket with no Point is passed as `null`, which breaks the line.
+
 ## Interaction Flow
 - Opening the page
   - The page asks for the device list and shows the cards.

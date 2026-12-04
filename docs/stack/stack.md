@@ -3,7 +3,7 @@
 ## Tech Stack
 - **Core:** Python 3.13, managed with uv. FastAPI, served by uvicorn with one worker. Pydantic 2 and pydantic-settings. Exact versions are in `uv.lock`.
 - **Database:** SQLite, through the standard library's `sqlite3`. No ORM.
-- **Dashboard:** static HTML, CSS, and JavaScript, served by the same server. The browser draws the graphs from the API.
+- **Dashboard:** static HTML, CSS, and JavaScript, served by the same server. The browser draws the graphs from the API, with uPlot, whose files are kept in the repository.
 - **Tools:** Ruff for linting and formatting, mypy in strict mode, pytest with `httpx2` for the test client.
 - **Runtime target:** a Raspberry Pi 1 Model B (ARMv6, 32-bit), assumed to have 256 MB of memory, reachable only inside the home network. Development and verification happen on other machines. No development tools go on the Pi.
 

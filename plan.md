@@ -3,7 +3,7 @@
 ## 1. Goal & Context
 - **Goal:** Complete `docs/features/Dashboard.md` so that its units of work can be planned.
 - **Branch:** feature/dashboard-spec
-- **Scope:** `docs/features/Dashboard.md`, and the decisions behind it in `docs/decisions.md`. Each part is written after the human agrees to it.
+- **Scope:** `docs/features/Dashboard.md`, the decisions behind it in `docs/decisions.md`, and what they change in the Tech Stack of `docs/stack/stack.md`. Each part is written after the human agrees to it.
 - **Out of Scope:** Code, the Units of Work list, and `docs/features/Readings.md`.
 - **References:**
   - Spec: `docs/features/Dashboard.md`
