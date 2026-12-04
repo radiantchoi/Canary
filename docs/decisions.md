@@ -3,15 +3,82 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The simulation script: backfill and live
+- **Decision:** `tools/simulate.py` belongs to the Readings spec. `backfill --days N` fills the past with readings that carry `measured_at`; `live` sends one reading for each device every interval until stopped. Both take `--url`, `--device`, `--interval`, and `--seed`, and read the token from `CANARY_TOKEN`. A reading is computed from the seed, the device, and the time alone; its CO2 crosses 800 and 1000 both ways within a day. The script sends with the standard library.
+- **Reason:** A graph needs days of data at once, and the cards need readings that keep coming. A CO2 that crosses both thresholds lets the verdict be seen changing. Readings that depend only on their inputs can be tested, and no dependency is added for a tool.
+- **Alternatives:** One mode only; values drawn at random on each run; sending with the test client's HTTP library.
+
+### 2026-12-05 A device sends a reading every 60 seconds
+- **Decision:** A device sends one reading every 60 seconds. The server does not enforce the interval. The 600 seconds after which a device is stale stay: ten readings in a row must be missed.
+- **Reason:** The CO2 of a room changes over minutes, although the SCD41 has a new value every 5 seconds. One device stores 1,440 rows a day, and a 5-minute bucket of the 24-hour graph holds 5 readings.
+- **Alternatives:** Every 5 seconds, as often as the sensor measures; every 5 minutes.
+
+### 2026-12-05 Settings come from two environment variables
+- **Decision:** The server reads `CANARY_TOKEN` and `CANARY_DATABASE_PATH` from the environment, and from a `.env` file in the folder it is started in. The token has no default: without it the server does not start. The database path defaults to `canary.sqlite3`. `.env.example` is committed with both names and no token. The address and the port are options of the command that runs the server.
+- **Reason:** The repository is public, so a default token would be a known token on any server started without configuration. `.env` is already ignored by git and closed to the agents.
+- **Alternatives:** A default token for development; a configuration file in the repository.
+
+### 2026-12-05 The dashboard's logic is tested with Node's test runner
+- **Decision:** What the dashboard computes is in `static/logic.js`, functions that touch neither the document nor the network. Its tests are `tests/dashboard/*.test.js`, run by `node --test "tests/**/*.test.js"`, which `scripts/verify` now runs after pytest. No npm package and no `package.json` are used, and JavaScript has no linter. `scripts/verify` does not install Node: the machine must have it. The rest of the page's script stays visual work, checked by a person.
+- **Reason:** A hand's work is reviewed by its tests. Without a test tool for JavaScript, the page's logic would reach `develop` with only a person's look at the screen as its check.
+- **Alternatives:** Checking all of the page by eye; a browser test tool driven from pytest, which needs a browser on every machine that verifies.
+- **Verified:** On 2026-12-05 on the Mac with Node 24.23.0, a test file imported a browser module with `import`/`export` and passed with no `package.json`; with no test file matching, `node --test "tests/**/*.test.js"` exits 0. Read from the list of the hosted runner image 20261129.15: Node.js 24.22.3.
+
+### 2026-12-05 The graphs are drawn with uPlot, kept in the repository
+- **Decision:** The dashboard draws its graphs with uPlot 1.6.32. Its script, its style sheet, and its license are committed under `app/features/dashboard/static/vendor/`, unchanged. The page loads nothing from another server.
+- **Reason:** uPlot is made for time series and takes the time in unix seconds, which is what the API returns. It is two files (51 KB and 2 KB) with no dependency and needs no build step. Computing ticks and time labels by hand is fiddly code that tests catch poorly, in a part a person has to check by eye. The server is used only inside the home network, so a file from a CDN might not load.
+- **Alternatives:** Chart.js 4.6.2 (213 KB, one dependency, and an adapter for a time axis); drawing SVG by hand, with no library.
+- **Verified:** Read on 2026-12-05 from the npm registry: uPlot 1.6.32, MIT, no dependencies, published 2025-03-14; `uPlot.iife.min.js` is 51,081 bytes and `uPlot.min.css` 1,857 bytes. Not yet drawn with.
+
+### 2026-12-05 The dashboard is one page of device cards and graphs
+- **Decision:** The dashboard is a single page at `/`. A card for each device shows one status (ventilation needed, not needed, or data lost when the device is stale), the latest values, a mark on values outside the accuracy range, and when the reading was measured. Below, three graphs (CO2 with lines at 800 and 1000, temperature, humidity) show the selected device over 24 hours, 7 days, or 30 days. The page asks the API again every 60 seconds. Its text is in Korean, and its layout is one column made for a phone. `docs/features/Dashboard.md` holds the details.
+- **Reason:** The people in the home look at it to learn one thing, whether to open a window, mostly on a phone. A stale device must not show an old verdict as current. The three ranges fit the 500 buckets of a response (288, 336, and 360). Everything on the page comes from the query API as it is.
+- **Alternatives:** Several devices in one graph; thresholds and ranges that can be changed on the page. Left out: exporting data and notifications.
+
+### 2026-12-05 What Readings leaves out
+- **Decision:** Readings does not delete old readings, does not accept several readings in one request, does not reject a reading that repeats a stored `device` and `measured_at`, and sends no notifications. The Out of Scope section of `docs/features/Readings.md` lists them, with what the query API left out.
+- **Reason:** An implementer must not add them unasked. At one reading a minute, two devices store about a million rows a year, which SQLite holds without deleting for now.
+
+### 2026-12-05 The token is checked before the body
+- **Decision:** `POST /api/readings` checks the token first. A request with a wrong token and a wrong body is answered with `401`.
+- **Reason:** A request without the token learns nothing about what a valid body looks like.
+
+### 2026-12-05 The server names the values outside the accuracy range
+- **Decision:** Each item of `GET /api/devices` has `outside_accuracy_range`: the names of the fields of the latest reading whose value is outside the range in which the SCD41 specifies its accuracy (`co2_ppm` 400 to 5000, `temperature_c` -10 to 60). The server judges this when it builds the response; the ranges are only in the server's code. The dashboard marks the named values and knows no range. The verdict uses such a value like any other, and the averages do not mark it.
+- **Reason:** Validation accepts everything the sensor can report, and judging a value inaccurate is the application's job. With the ranges on the server, what is known about the sensor is in one place. The verdict does not change: below 400 is "not needed" and above 5000 is "needed" in any case. Marking single values inside an average would complicate the response, and a value that stands out is visible in a graph.
+- **Alternatives:** The dashboard holds the ranges and judges; a mark on each bucket of the averages; leaving such a reading out of the verdict.
+
+### 2026-12-05 A device whose readings stopped is marked stale
+- **Decision:** Each item of `GET /api/devices` has `stale`, true when the device's latest reading is more than 600 seconds older than the server's time. `ventilation_needed` still gives the last verdict; the dashboard shows a stale device as having lost its data instead of showing that verdict. The 600 seconds are a first value, to be corrected once the interval at which a device sends is decided.
+- **Reason:** When a device loses power or Wi-Fi, its last verdict would otherwise stay on the screen as if it were current. The server judges it because `measured_at` is in most cases the server's own time, and a browser's clock can differ from it.
+- **Alternatives:** The dashboard compares `measured_at` with the browser's clock; the verdict of a stale device becomes a third value, "unknown".
+
+### 2026-12-05 Query API of Readings
+- **Decision:** Two endpoints read the data. `GET /api/devices` returns each device's latest reading and its ventilation verdict. `GET /api/devices/{device}/averages` returns one device's readings averaged per bucket of time, with `from`, `to`, and `bucket_s` chosen by the caller and at most 500 buckets in a response. Neither needs a token. The verdict is computed when asked for and is not stored. A device name without readings gives an empty result, not an error. `docs/features/Readings.md` holds the details.
+- **Reason:** The dashboard is a static page in a browser, so a token in it would be readable in the page source; the server is reachable only inside the home network, and reading changes nothing. The length of a bucket depends on what a screen shows, and the limit of 500 protects the memory of the Pi. A computed verdict keeps the database at one table and stays right when a reading with an earlier `measured_at` is stored late. A device exists only as its readings, so there is nothing to check a name against.
+- **Alternatives:** A token on the read endpoints; ranges fixed by the server, such as the last 24 hours; a stored verdict per device; `404` for a device name without readings. Left out for now: stored readings without averaging, the lowest and highest value of a bucket, and deleting or renaming a device.
+- **Verified:** On 2026-12-05 on the Mac with SQLite 3.53.1, on a table of 2 devices with one reading a minute for 30 days (86,400 rows): the verdict from one query matched the rule followed reading by reading at all 1,440 sampled times; averaging 24 hours into 289 buckets took 0.4 ms, 7 days into 337 buckets 1.3 ms, and 30 days into 361 buckets 7.5 ms. Both queries use the index on `(device, measured_at)`. Not measured on the Pi.
+
+### 2026-12-05 Wait up to 5 minutes for the verification of `develop`
+- **Decision:** After an integration, an agent waits up to 5 minutes for the automatic verification of `develop`. `AGENTS.md` holds the value.
+- **Reason:** The first run took 18 seconds. The margin covers a test suite that grows and a queue on the hosted runners.
+- **Alternatives:** 10 minutes, the value set before a run had been timed.
+- **Verified:** On 2026-12-05, run 47361535992 on `develop` took 18 seconds from its creation to its end, about 10 of them in `scripts/verify`.
+
+### 2026-12-05 `main` and `develop` are protected by rulesets
+- **Decision:** The remote has two branch rulesets, both active and with an empty bypass list. `main`: changes only through a pull request, the check `verify` must pass, no deletion, no force push, and 0 required approvals. `develop`: no deletion and no force push, nothing else.
+- **Reason:** `main` changes only through a pull request, and nothing local enforces that. The human is the only reviewer, and an author cannot approve their own pull request. `scripts/integrate` pushes to `develop` directly.
+- **Verified:** On 2026-12-05, a direct push of an empty commit to `main` was refused with GH013 ("Changes must be made through a pull request", "Required status check \"verify\" is expected"). Both rulesets report that the current user can never bypass them.
+
 ### 2026-12-03 The stack rules hold no library usage
 - **Decision:** The General Rules of `docs/stack/stack.md` hold settled standards, what this project decided, and pitfalls that were checked directly. How to use a library or a tool is not written there. Removed for this: the rule on which Pydantic classes to use, the form of a dependency declaration, and how to test endpoints with the test client. The rule to open the connection with `check_same_thread=False` stays, as a checked pitfall.
 - **Reason:** Usage goes stale quickly, and the official documentation of a library is more accurate. The stack's example this document started from was changed the same way.
 - **Verified:** On 2026-12-03 with FastAPI 0.165.0 on Python 3.13.14, 200 requests were sent from 16 threads to a `def` endpoint whose `def` dependency opens a `sqlite3` connection. With the default `check_same_thread`, 178 were answered with 500, each one where the endpoint ran on another thread than the dependency. With `check_same_thread=False`, all 200 were answered with 200.
 
 ### 2026-12-03 Stack set up as Python + FastAPI, with changes from the stack's example
-- **Decision:** The stack document is `docs/stack/stack.md`. Against the example it started from: the SQLAlchemy rules are replaced by the Database rules; a Runtime Constraints section holds the Raspberry Pi 1 premise; the test client uses `httpx2`; the type checker is mypy in strict mode; the workflow file uses `actions/checkout@v7`. The lint rules and thresholds are the example's. The 10 minutes to wait for the verification of `develop` in `AGENTS.md` is a first value, to be corrected once a run has been timed.
+- **Decision:** The stack document is `docs/stack/stack.md`. Against the example it started from: the SQLAlchemy rules are replaced by the Database rules; a Runtime Constraints section holds the Raspberry Pi 1 premise; the test client uses `httpx2`; the type checker is mypy in strict mode; the workflow file uses `actions/checkout@v7`. The lint rules and thresholds are the example's.
 - **Reason:** The example was reviewed against the current releases before use. Starlette 1.10.0 warns that `httpx` with its test client is deprecated and looks for `httpx2` first. `actions/checkout` is at v7; the example had v4.
-- **Verified:** On 2026-12-03 on the Mac, `scripts/verify` passed from the project folder with Python 3.13.14, FastAPI 0.165.0, Pydantic 2.14.4, Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, and `httpx2` 2.17.0. Not yet run on the hosted runner.
+- **Verified:** On 2026-12-03 on the Mac, `scripts/verify` passed from the project folder with Python 3.13.14, FastAPI 0.165.0, Pydantic 2.14.4, Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, and `httpx2` 2.17.0. On 2026-12-05 the first run on `develop` passed on GitHub's hosted runner (image `ubuntu-26.04` 20261129.15.1) with CPython 3.13.18.
 
 ### 2026-12-03 Python 3.13
 - **Decision:** The project is written for and run on Python 3.13 (`requires-python = ">=3.13"`). Use what it offers where it reads better, such as `type` statements for type aliases. If the Pi turns out unable to run it, the code is reworked for 3.11 then.
@@ -34,7 +101,7 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 - **Decision:** `scripts/verify` installs uv itself when the machine does not have it, with pipx. The workflow file stays at checking out the code and running `scripts/verify`.
 - **Reason:** GitHub's hosted runner has no uv, and the first command of `scripts/verify` needs it. With the installation inside the script, the runner and a local run differ less, and the workflow file does not depend on the host.
 - **Alternatives:** A step in the workflow file that installs uv.
-- **Verified:** Read on 2026-12-03: the installed-software list of the Ubuntu 26.04 runner image (20261122.9.1), which `ubuntu-latest` points to, has no uv and has pipx 1.17.10. Not yet run on a runner.
+- **Verified:** Read on 2026-12-03: the installed-software list of the Ubuntu 26.04 runner image (20261122.9.1), which `ubuntu-latest` points to, has no uv and has pipx 1.17.10. On 2026-12-05 the first run on `develop` (image 20261129.15.1) installed uv 0.13.12 with pipx and passed.
 
 ### 2026-12-03 The record of the experiment lives in `report/`, outside git
 - **Decision:** What the first run of the head and hand roles shows is written to `report/`, a folder git ignores. Do not track it, and do not remove its line from `.gitignore`. Nothing about the experiment goes into the template repository.
