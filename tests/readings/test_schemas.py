@@ -78,6 +78,11 @@ def test_null_required_field_is_rejected(name: str) -> None:
         ("temperature_c", 130),
         ("humidity_percent", 0),
         ("humidity_percent", 100),
+        ("rssi_dbm", -127),
+        ("rssi_dbm", 0),
+        ("uptime_s", 0),
+        ("measured_at", 1),
+        ("measured_at", 1796274300),
     ],
 )
 def test_allowed_value_is_accepted(name: str, value: object) -> None:
@@ -100,6 +105,12 @@ def test_allowed_value_is_accepted(name: str, value: object) -> None:
         ("temperature_c", 130.1),
         ("humidity_percent", -0.1),
         ("humidity_percent", 100.1),
+        ("rssi_dbm", -128),
+        ("rssi_dbm", 1),
+        ("uptime_s", -1),
+        ("measured_at", 0),
+        ("measured_at", -1),
+        ("measured_at", 1796274301),
     ],
 )
 def test_value_outside_allowed_values_is_rejected(name: str, value: object) -> None:

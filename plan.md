@@ -42,11 +42,11 @@
 - [x] **T1.2 IMPL:** `DeviceName` and `ReadingRequest` with the four required fields.
 
 ### T2: Optional fields
-- [ ] **T2.1 TEST:**
+- [x] **T2.1 TEST:**
   - `rssi_dbm`: `-127` and `0` accepted; `-128` and `1` rejected.
   - `uptime_s`: `0` accepted; `-1` rejected.
   - `measured_at`: `1` accepted; `0` and `-1` rejected; `1796274300` (exactly 300 seconds ahead of the clock) accepted; `1796274301` rejected.
-- [ ] **T2.2 IMPL:** The three optional fields.
+- [x] **T2.2 IMPL:** The three optional fields.
 
 ### T3: Strict types
 - [ ] **T3.1 TEST:**
