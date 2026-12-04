@@ -60,11 +60,11 @@
 - [x] **T2.2 IMPL:** `dependencies.py`, the `POST` endpoint in `router.py`, and `app.include_router(router)` in `app/main.py`.
 
 ### T3: List the Devices over HTTP
-- [ ] **T3.1 TEST:**
+- [x] **T3.1 TEST:**
   - No readings: `GET /api/devices` (no header) gives `200` and `[]`.
   - Posted `living-room` 1200 at `NOW - 300` and 1042 at `NOW - 240` with `rssi_dbm` -58 and `uptime_s` 86400: `GET /api/devices` with no header gives `200` and exactly `[{"device": "living-room", "ventilation_needed": true, "stale": false, "outside_accuracy_range": [], "latest": {"device": "living-room", "co2_ppm": 1042, "temperature_c": 23.4, "humidity_percent": 41.2, "rssi_dbm": -58, "uptime_s": 86400, "measured_at": NOW - 240}}]`.
   - Posted `living-room` 812 at `NOW - 601`, and `bedroom` 380 at `NOW - 60`: items in the order `bedroom`, `living-room`; `bedroom` has `outside_accuracy_range == ["co2_ppm"]` and `stale` false; `living-room` has `stale` true; a reading with no `rssi_dbm` gives `"rssi_dbm": null` in `latest`.
-- [ ] **T3.2 IMPL:** The `GET /api/devices` endpoint.
+- [x] **T3.2 IMPL:** The `GET /api/devices` endpoint.
 
 ### T4: Averages of a Device over HTTP
 - [ ] **T4.1 TEST:** With the readings of T1's averages scenario posted:
