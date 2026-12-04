@@ -74,8 +74,8 @@
 - [x] **T5.2 IMPL:** `AveragesQuery`.
 
 ## 4. Definition of Done
-- [ ] Every request and response of the spec has a model that accepts exactly the allowed values.
-- [ ] The verify command passes
+- [x] Every request and response of the spec has a model that accepts exactly the allowed values.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
