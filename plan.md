@@ -51,12 +51,12 @@
 - [x] **T2.2 IMPL:** `STALE_AFTER_S` and `is_stale`.
 
 ### T3: Accuracy range
-- [ ] **T3.1 TEST:**
+- [x] **T3.1 TEST:**
   - `outside_accuracy_range(400, -10)`, `(5000, 60)`, and `(812, 23.4)` give `[]`.
   - `(399, 20.0)` and `(5001, 20.0)` give `["co2_ppm"]`.
   - `(800, -10.1)` and `(800, 60.1)` give `["temperature_c"]`.
   - `(380, 65.0)` gives `["co2_ppm", "temperature_c"]`.
-- [ ] **T3.2 IMPL:** `outside_accuracy_range` and its range constants.
+- [x] **T3.2 IMPL:** `outside_accuracy_range` and its range constants.
 
 ## 4. Definition of Done
 - [ ] Given plain values, the module gives the verdict, `stale`, and `outside_accuracy_range` as the spec defines them.

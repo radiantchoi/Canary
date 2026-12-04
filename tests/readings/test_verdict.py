@@ -2,7 +2,11 @@
 
 import pytest
 
-from app.features.readings.verdict import is_stale, ventilation_needed
+from app.features.readings.verdict import (
+    is_stale,
+    outside_accuracy_range,
+    ventilation_needed,
+)
 
 
 def test_no_reading_outside_the_band_is_not_needed() -> None:
@@ -70,3 +74,23 @@ NOW = 1796275200
 def test_stale_after_600_seconds(measured_at: int, expected: bool) -> None:
     """A reading is stale only when it is more than 600 seconds before now."""
     assert is_stale(measured_at, NOW) is expected
+
+
+@pytest.mark.parametrize(
+    ("co2_ppm", "temperature_c", "expected"),
+    [
+        (400, -10, []),
+        (5000, 60, []),
+        (812, 23.4, []),
+        (399, 20.0, ["co2_ppm"]),
+        (5001, 20.0, ["co2_ppm"]),
+        (800, -10.1, ["temperature_c"]),
+        (800, 60.1, ["temperature_c"]),
+        (380, 65.0, ["co2_ppm", "temperature_c"]),
+    ],
+)
+def test_names_the_values_outside_the_accuracy_range(
+    co2_ppm: int, temperature_c: float, expected: list[str]
+) -> None:
+    """Both ends of each range are inside; the names keep the order of the fields."""
+    assert outside_accuracy_range(co2_ppm, temperature_c) == expected
