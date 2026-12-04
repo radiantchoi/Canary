@@ -3,15 +3,26 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 Wait up to 5 minutes for the verification of `develop`
+- **Decision:** After an integration, an agent waits up to 5 minutes for the automatic verification of `develop`. `AGENTS.md` holds the value.
+- **Reason:** The first run took 18 seconds. The margin covers a test suite that grows and a queue on the hosted runners.
+- **Alternatives:** 10 minutes, the value set before a run had been timed.
+- **Verified:** On 2026-12-05, run 47361535992 on `develop` took 18 seconds from its creation to its end, about 10 of them in `scripts/verify`.
+
+### 2026-12-05 `main` and `develop` are protected by rulesets
+- **Decision:** The remote has two branch rulesets, both active and with an empty bypass list. `main`: changes only through a pull request, the check `verify` must pass, no deletion, no force push, and 0 required approvals. `develop`: no deletion and no force push, nothing else.
+- **Reason:** `main` changes only through a pull request, and nothing local enforces that. The human is the only reviewer, and an author cannot approve their own pull request. `scripts/integrate` pushes to `develop` directly.
+- **Verified:** On 2026-12-05, a direct push of an empty commit to `main` was refused with GH013 ("Changes must be made through a pull request", "Required status check \"verify\" is expected"). Both rulesets report that the current user can never bypass them.
+
 ### 2026-12-03 The stack rules hold no library usage
 - **Decision:** The General Rules of `docs/stack/stack.md` hold settled standards, what this project decided, and pitfalls that were checked directly. How to use a library or a tool is not written there. Removed for this: the rule on which Pydantic classes to use, the form of a dependency declaration, and how to test endpoints with the test client. The rule to open the connection with `check_same_thread=False` stays, as a checked pitfall.
 - **Reason:** Usage goes stale quickly, and the official documentation of a library is more accurate. The stack's example this document started from was changed the same way.
 - **Verified:** On 2026-12-03 with FastAPI 0.165.0 on Python 3.13.14, 200 requests were sent from 16 threads to a `def` endpoint whose `def` dependency opens a `sqlite3` connection. With the default `check_same_thread`, 178 were answered with 500, each one where the endpoint ran on another thread than the dependency. With `check_same_thread=False`, all 200 were answered with 200.
 
 ### 2026-12-03 Stack set up as Python + FastAPI, with changes from the stack's example
-- **Decision:** The stack document is `docs/stack/stack.md`. Against the example it started from: the SQLAlchemy rules are replaced by the Database rules; a Runtime Constraints section holds the Raspberry Pi 1 premise; the test client uses `httpx2`; the type checker is mypy in strict mode; the workflow file uses `actions/checkout@v7`. The lint rules and thresholds are the example's. The 10 minutes to wait for the verification of `develop` in `AGENTS.md` is a first value, to be corrected once a run has been timed.
+- **Decision:** The stack document is `docs/stack/stack.md`. Against the example it started from: the SQLAlchemy rules are replaced by the Database rules; a Runtime Constraints section holds the Raspberry Pi 1 premise; the test client uses `httpx2`; the type checker is mypy in strict mode; the workflow file uses `actions/checkout@v7`. The lint rules and thresholds are the example's.
 - **Reason:** The example was reviewed against the current releases before use. Starlette 1.10.0 warns that `httpx` with its test client is deprecated and looks for `httpx2` first. `actions/checkout` is at v7; the example had v4.
-- **Verified:** On 2026-12-03 on the Mac, `scripts/verify` passed from the project folder with Python 3.13.14, FastAPI 0.165.0, Pydantic 2.14.4, Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, and `httpx2` 2.17.0. Not yet run on the hosted runner.
+- **Verified:** On 2026-12-03 on the Mac, `scripts/verify` passed from the project folder with Python 3.13.14, FastAPI 0.165.0, Pydantic 2.14.4, Ruff 0.17.6, mypy 2.4.1, pytest 9.2.0, and `httpx2` 2.17.0. On 2026-12-05 the first run on `develop` passed on GitHub's hosted runner (image `ubuntu-26.04` 20261129.15.1) with CPython 3.13.18.
 
 ### 2026-12-03 Python 3.13
 - **Decision:** The project is written for and run on Python 3.13 (`requires-python = ">=3.13"`). Use what it offers where it reads better, such as `type` statements for type aliases. If the Pi turns out unable to run it, the code is reworked for 3.11 then.
@@ -34,7 +45,7 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 - **Decision:** `scripts/verify` installs uv itself when the machine does not have it, with pipx. The workflow file stays at checking out the code and running `scripts/verify`.
 - **Reason:** GitHub's hosted runner has no uv, and the first command of `scripts/verify` needs it. With the installation inside the script, the runner and a local run differ less, and the workflow file does not depend on the host.
 - **Alternatives:** A step in the workflow file that installs uv.
-- **Verified:** Read on 2026-12-03: the installed-software list of the Ubuntu 26.04 runner image (20261122.9.1), which `ubuntu-latest` points to, has no uv and has pipx 1.17.10. Not yet run on a runner.
+- **Verified:** Read on 2026-12-03: the installed-software list of the Ubuntu 26.04 runner image (20261122.9.1), which `ubuntu-latest` points to, has no uv and has pipx 1.17.10. On 2026-12-05 the first run on `develop` (image 20261129.15.1) installed uv 0.13.12 with pipx and passed.
 
 ### 2026-12-03 The record of the experiment lives in `report/`, outside git
 - **Decision:** What the first run of the head and hand roles shows is written to `report/`, a folder git ignores. Do not track it, and do not remove its line from `.gitignore`. Nothing about the experiment goes into the template repository.
