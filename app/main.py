@@ -20,8 +20,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     Yields:
         Nothing; the server runs while the context is open.
     """
-    # The token comes from the environment, which mypy cannot see.
-    settings = Settings()  # type: ignore[call-arg]
+    settings = Settings()
     app.state.settings = settings
     # Blocking here is harmless: no request is served before startup ends.
     connection = connect(settings.database_path)

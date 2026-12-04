@@ -16,15 +16,15 @@
 ## 3. Todo List
 
 ### T1: Turn on the plugin (exempt: configuration)
-- [ ] **T1.1 CHANGE:**
+- [x] **T1.1 CHANGE:**
   - In `pyproject.toml`, add the line `plugins = ["pydantic.mypy"]` under `[tool.mypy]`, right after `strict = true`.
   - In `app/main.py`, remove `  # type: ignore[call-arg]` from the `Settings()` call, and remove the comment line above it, `# The token comes from the environment, which mypy cannot see.`
   - In `tests/core/test_config.py`, remove every `  # type: ignore[call-arg]`, and remove the two comment lines that explain them (`# mypy cannot see that \`token\` comes from the environment, so each \`Settings()\`` and `# call below carries \`type: ignore[call-arg]\`.`) with the blank line that follows them, so that one blank line pair stays between the imports and the fixture.
-- [ ] **T1.2 VERIFY:** `grep -rn "type: ignore" app tests tools` prints nothing; `uv run mypy` reports no issues; `git diff --stat origin/develop -- uv.lock pyproject.toml` shows no change to `uv.lock`, and only the one added line in `pyproject.toml`; `scripts/verify` passes.
+- [x] **T1.2 VERIFY:** `grep -rn "type: ignore" app tests tools` prints nothing; `uv run mypy` reports no issues; `git diff --stat origin/develop -- uv.lock pyproject.toml` shows no change to `uv.lock`, and only the one added line in `pyproject.toml`; `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] mypy runs with the Pydantic plugin, and no `type: ignore` is left in the code.
-- [ ] The verify command passes
+- [x] mypy runs with the Pydantic plugin, and no `type: ignore` is left in the code.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
