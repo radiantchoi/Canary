@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from app.core.config import Settings
 from app.core.database import connect, create_schema
 from app.core.exceptions import register_exception_handlers
+from app.features.readings.router import router
 
 
 @asynccontextmanager
@@ -33,3 +34,4 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Canary", lifespan=lifespan)
 register_exception_handlers(app)
+app.include_router(router)
