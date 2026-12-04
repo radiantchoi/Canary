@@ -38,7 +38,7 @@
 
 ## 4. Definition of Done
 - [x] One device's readings in a range can be averaged per bucket with one query.
-- [ ] The verify command passes
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
