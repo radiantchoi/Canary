@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The dashboard is one page of device cards and graphs
+- **Decision:** The dashboard is a single page at `/`. A card for each device shows one status (ventilation needed, not needed, or data lost when the device is stale), the latest values, a mark on values outside the accuracy range, and when the reading was measured. Below, three graphs (CO2 with lines at 800 and 1000, temperature, humidity) show the selected device over 24 hours, 7 days, or 30 days. The page asks the API again every 60 seconds. Its text is in Korean, and its layout is one column made for a phone. `docs/features/Dashboard.md` holds the details.
+- **Reason:** The people in the home look at it to learn one thing, whether to open a window, mostly on a phone. A stale device must not show an old verdict as current. The three ranges fit the 500 buckets of a response (288, 336, and 360). Everything on the page comes from the query API as it is.
+- **Alternatives:** Several devices in one graph; thresholds and ranges that can be changed on the page. Left out: exporting data and notifications.
+
 ### 2026-12-05 What Readings leaves out
 - **Decision:** Readings does not delete old readings, does not accept several readings in one request, does not reject a reading that repeats a stored `device` and `measured_at`, and sends no notifications. The Out of Scope section of `docs/features/Readings.md` lists them, with what the query API left out.
 - **Reason:** An implementer must not add them unasked. At one reading a minute, two devices store about a million rows a year, which SQLite holds without deleting for now.

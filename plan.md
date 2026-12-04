@@ -18,8 +18,8 @@
 ## 3. Todo List
 
 ### T1: The page
-- [ ] **T1.1 CHANGE:** Write the overview, the data the page uses, its structure, its interaction flow, and what is out of scope, and record the decision.
-- [ ] **T1.2 VERIFY:** `scripts/verify` passes.
+- [x] **T1.1 CHANGE:** Write the overview, the data the page uses, its structure, its interaction flow, and what is out of scope, and record the decision.
+- [x] **T1.2 VERIFY:** `scripts/verify` passes.
 
 ### T2: How the graphs are drawn
 - [ ] **T2.1 CHANGE:** Write how the page draws its graphs and how its logic is checked, once agreed, and record the decision.
