@@ -51,13 +51,13 @@
 - [x] **T1.2 IMPL:** `service.py`.
 
 ### T2: Receive a Reading over HTTP
-- [ ] **T2.1 TEST:** In `tests/readings/test_router.py`:
+- [x] **T2.1 TEST:** In `tests/readings/test_router.py`:
   - `POST /api/readings` with the example and `AUTH`: `201`, and the JSON body equals the example.
   - The example without `measured_at`, with `AUTH`: `201`, body equal to the example with `measured_at == NOW`.
   - Without the header: `401` with body `{"detail": "Invalid or missing token"}`. With `Bearer wrong-token`: `401`. With `Bearer wrong-token` and the body `{}`: `401`, not `422`.
   - With `AUTH`: the example without `co2_ppm` gives `422`; with `co2_ppm` `"812"` gives `422`; with `measured_at` `int(time.time()) + 3600` gives `422`; the body `not json` sent as `application/json` gives `422`.
   - After all the failing requests above, `GET /api/devices` gives `[]`: nothing was stored.
-- [ ] **T2.2 IMPL:** `dependencies.py`, the `POST` endpoint in `router.py`, and `app.include_router(router)` in `app/main.py`.
+- [x] **T2.2 IMPL:** `dependencies.py`, the `POST` endpoint in `router.py`, and `app.include_router(router)` in `app/main.py`.
 
 ### T3: List the Devices over HTTP
 - [ ] **T3.1 TEST:**
