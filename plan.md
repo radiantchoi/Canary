@@ -38,7 +38,7 @@
 ## 3. Todo List
 
 ### T1: The service
-- [ ] **T1.1 TEST:** In `tests/readings/test_service.py`:
+- [x] **T1.1 TEST:** In `tests/readings/test_service.py`:
   - `receive_reading` of the example without `measured_at`, with `now=NOW`: returns a `Reading` equal to the example with `measured_at == NOW`; `latest_readings(connection)` is `[that Reading]`.
   - `receive_reading` of the example, with `now=NOW`: `measured_at` stays `1796274300`.
   - `list_devices(connection, NOW)` on an empty table is `[]`.
@@ -48,7 +48,7 @@
   - Stored `living-room` 900 at `NOW - 60` only: `ventilation_needed` false (no verdict yet).
   - Stored `living-room` (800, 20.0, 40.0) at `NOW - 600`, (900, 22.0, 42.0) at `NOW - 540`, (1000, 24.0, 50.0) at `NOW - 300`, and `bedroom` 2000 at `NOW - 600`: `device_averages(connection, "living-room", AveragesQuery.model_validate({"from": NOW - 600, "to": NOW, "bucket_s": 300}))` equals `Averages(device="living-room", bucket_s=300, points=[AveragePoint(start=NOW - 600, co2_ppm_avg=850.0, temperature_c_avg=21.0, humidity_percent_avg=41.0, count=2), AveragePoint(start=NOW - 300, co2_ppm_avg=1000.0, temperature_c_avg=24.0, humidity_percent_avg=50.0, count=1)])`.
   - `device_averages` for `kitchen` on the same data gives `points == []`.
-- [ ] **T1.2 IMPL:** `service.py`.
+- [x] **T1.2 IMPL:** `service.py`.
 
 ### T2: Receive a Reading over HTTP
 - [ ] **T2.1 TEST:** In `tests/readings/test_router.py`:
