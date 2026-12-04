@@ -21,12 +21,12 @@
 ## 3. Todo List
 
 ### T1: Averages per bucket
-- [ ] **T1.1 TEST:** In `tests/readings/test_aggregation.py`, with "the set" stored: `living-room` at `T` (800, 20.0, 40.0), at `T + 60` (900, 22.0, 42.0), at `T + 300` (1000, 24.0, 50.0); `bedroom` at `T` (2000, 30.0, 60.0).
+- [x] **T1.1 TEST:** In `tests/readings/test_aggregation.py`, with "the set" stored: `living-room` at `T` (800, 20.0, 40.0), at `T + 60` (900, 22.0, 42.0), at `T + 300` (1000, 24.0, 50.0); `bedroom` at `T` (2000, 30.0, 60.0).
   - `average_per_bucket(connection, "living-room", T, T + 600, 300)` gives `[AveragePoint(start=T, co2_ppm_avg=850.0, temperature_c_avg=21.0, humidity_percent_avg=41.0, count=2), AveragePoint(start=T + 300, co2_ppm_avg=1000.0, temperature_c_avg=24.0, humidity_percent_avg=50.0, count=1)]`. The `bedroom` reading is in neither.
   - With `to = T + 300`: only the first point (`to` is not included).
   - With `from_ = T + 60` and `to = T + 600`: the first point has `start == T` (before `from_`), `count == 1`, and `co2_ppm_avg == 900.0`.
   - `average_per_bucket(connection, "kitchen", T, T + 600, 300)` gives `[]`; for `living-room` with `from_ = T + 900` and `to = T + 1800` it gives `[]`.
-- [ ] **T1.2 IMPL:** `average_per_bucket`.
+- [x] **T1.2 IMPL:** `average_per_bucket`.
 
 ### T2: Order, gaps, and precision
 - [ ] **T2.1 TEST:**
