@@ -34,13 +34,15 @@ Canary/                               # Repository root
 │
 ├── tests/                            # Test suite, mirroring the features: test_*.py for pytest, *.test.js for Node
 │   ├── readings/
-│   └── dashboard/
+│   ├── dashboard/
+│   └── tools/
 ├── tools/
 │   └── simulate.py                   # Sends readings in place of the sensor
 ├── .claude/                          # Claude Code project settings
 ├── .codex/                           # Codex project settings
 ├── docs/                             # Project documents (listed in docs/workflow.md)
 ├── scripts/                          # verify (every check a change must pass) and integrate
+├── .env.example                      # Names of the settings, without the token
 ├── pyproject.toml                    # Dependencies, Ruff rules and thresholds, mypy and pytest settings
 ├── uv.lock                           # Locked dependency versions
 ├── AGENTS.md                         # Index: imports docs/workflow.md and docs/stack/

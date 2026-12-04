@@ -17,12 +17,12 @@
 ## 3. Todo List
 
 ### T1: Fill the gaps of the Readings spec
-- [ ] **T1.1 CHANGE:** Add the configuration, the sending interval, and the simulation script to the spec, and record the three decisions.
-- [ ] **T1.2 CHANGE:** Show the tests of the simulation script and `.env.example` in the Project Structure.
-- [ ] **T1.3 VERIFY:** `scripts/verify` passes.
+- [x] **T1.1 CHANGE:** Add the configuration, the sending interval, and the simulation script to the spec, and record the three decisions.
+- [x] **T1.2 CHANGE:** Show the tests of the simulation script and `.env.example` in the Project Structure.
+- [x] **T1.3 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] The spec names the environment variables, the sending interval, and what the simulation script does
-- [ ] The verify command passes
+- [x] The spec names the environment variables, the sending interval, and what the simulation script does
+- [x] The verify command passes
 
 ## 5. Blocked

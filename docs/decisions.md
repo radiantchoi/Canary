@@ -3,6 +3,21 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 The simulation script: backfill and live
+- **Decision:** `tools/simulate.py` belongs to the Readings spec. `backfill --days N` fills the past with readings that carry `measured_at`; `live` sends one reading for each device every interval until stopped. Both take `--url`, `--device`, `--interval`, and `--seed`, and read the token from `CANARY_TOKEN`. A reading is computed from the seed, the device, and the time alone; its CO2 crosses 800 and 1000 both ways within a day. The script sends with the standard library.
+- **Reason:** A graph needs days of data at once, and the cards need readings that keep coming. A CO2 that crosses both thresholds lets the verdict be seen changing. Readings that depend only on their inputs can be tested, and no dependency is added for a tool.
+- **Alternatives:** One mode only; values drawn at random on each run; sending with the test client's HTTP library.
+
+### 2026-12-05 A device sends a reading every 60 seconds
+- **Decision:** A device sends one reading every 60 seconds. The server does not enforce the interval. The 600 seconds after which a device is stale stay: ten readings in a row must be missed.
+- **Reason:** The CO2 of a room changes over minutes, although the SCD41 has a new value every 5 seconds. One device stores 1,440 rows a day, and a 5-minute bucket of the 24-hour graph holds 5 readings.
+- **Alternatives:** Every 5 seconds, as often as the sensor measures; every 5 minutes.
+
+### 2026-12-05 Settings come from two environment variables
+- **Decision:** The server reads `CANARY_TOKEN` and `CANARY_DATABASE_PATH` from the environment, and from a `.env` file in the folder it is started in. The token has no default: without it the server does not start. The database path defaults to `canary.sqlite3`. `.env.example` is committed with both names and no token. The address and the port are options of the command that runs the server.
+- **Reason:** The repository is public, so a default token would be a known token on any server started without configuration. `.env` is already ignored by git and closed to the agents.
+- **Alternatives:** A default token for development; a configuration file in the repository.
+
 ### 2026-12-05 The dashboard's logic is tested with Node's test runner
 - **Decision:** What the dashboard computes is in `static/logic.js`, functions that touch neither the document nor the network. Its tests are `tests/dashboard/*.test.js`, run by `node --test "tests/**/*.test.js"`, which `scripts/verify` now runs after pytest. No npm package and no `package.json` are used, and JavaScript has no linter. `scripts/verify` does not install Node: the machine must have it. The rest of the page's script stays visual work, checked by a person.
 - **Reason:** A hand's work is reviewed by its tests. Without a test tool for JavaScript, the page's logic would reach `develop` with only a person's look at the screen as its check.
