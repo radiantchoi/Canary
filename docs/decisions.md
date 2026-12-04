@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 A plan's test uses only what is already built
+- **Decision:** A TEST item of a plan checks only what its own IMPL item or an earlier item builds. In `feature/readings-endpoints`, the check that a rejected reading is not stored stays where the hand moved it, with T3.1, as `test_a_rejected_reading_is_not_stored`.
+- **Reason:** T2.1 asked for `GET /api/devices`, which only T3.2 builds, so the plan could not be followed as written. The check is in place, and the rule keeps later plans followable as written.
+- **Alternatives:** Accepting the move with no rule; treating it as a step at which a hand should stop as Blocked.
+
 ### 2026-12-05 The simulation script works against the real server
 - **Decision:** `tools/simulate.py` is the way to fill a running server with readings; no change to the script or the server is needed.
 - **Reason:** Run against the server of `develop`, `backfill` and `live` stored every reading they sent, and the query endpoints answered from them.
