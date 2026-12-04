@@ -1,10 +1,15 @@
 """Sends readings to a running Canary server in place of the devices."""
 
+import argparse
 import json
 import math
+import os
+import sys
+import time
 import urllib.error
 import urllib.request
 import zlib
+from collections.abc import Callable, Mapping
 from typing import TypedDict
 
 DAY_S = 86400
@@ -12,6 +17,9 @@ DAY_S = 86400
 CO2_CYCLE_S = 8 * 3600
 # The simulated devices are taken to have booted on 2026-01-01 and never rebooted.
 BOOT_TIME = 1767225600
+DEFAULT_DEVICES = ["living-room", "bedroom"]
+
+type Send = Callable[[str, str, dict[str, object]], tuple[int, str]]
 
 
 class SimulatedReading(TypedDict):
@@ -106,3 +114,90 @@ def send_reading(url: str, token: str, body: dict[str, object]) -> tuple[int, st
     except urllib.error.HTTPError as error:
         # The caller decides what an error status means, so it comes back as a result.
         return error.code, error.read().decode()
+
+
+def parse_arguments(argv: list[str]) -> argparse.Namespace:
+    """Reads the mode and the options from the command line.
+
+    Args:
+        argv: The arguments, without the program name.
+
+    Returns:
+        The mode as `mode`, and the options.
+    """
+    parser = argparse.ArgumentParser(
+        description="Sends readings to a Canary server in place of the devices."
+    )
+    modes = parser.add_subparsers(dest="mode", required=True)
+    backfill = modes.add_parser("backfill", help="fill the past days")
+    backfill.add_argument("--days", type=int, default=1)
+    live = modes.add_parser("live", help="send readings until stopped")
+    for mode in (backfill, live):
+        mode.add_argument("--url", default="http://127.0.0.1:8000")
+        mode.add_argument("--device", action="append", dest="devices")
+        mode.add_argument("--interval", type=int, default=60)
+        mode.add_argument("--seed", type=int, default=0)
+    arguments = parser.parse_args(argv)
+    # With action="append", a default list would be appended to instead of replaced.
+    arguments.devices = arguments.devices or DEFAULT_DEVICES
+    return arguments
+
+
+def main(
+    argv: list[str],
+    environ: Mapping[str, str],
+    send: Send,
+    now: Callable[[], int],
+    sleep: Callable[[float], None],
+) -> int:
+    """Runs the script.
+
+    Args:
+        argv: The arguments, without the program name.
+        environ: The environment, where the token is read from.
+        send: Sends one reading and returns the status and body of the answer.
+        now: The current time, in unix seconds.
+        sleep: Waits the given seconds.
+
+    Returns:
+        The exit code: 0 when every reading was stored, 1 otherwise.
+    """
+    arguments = parse_arguments(argv)
+    token = environ.get("CANARY_TOKEN", "")
+    if not token:
+        print("CANARY_TOKEN is not set; nothing was sent.", file=sys.stderr)
+        return 1
+
+    if arguments.mode == "backfill":
+        for at in backfill_times(now(), arguments.days, arguments.interval):
+            for device in arguments.devices:
+                body = {
+                    **compute_reading(arguments.seed, device, at),
+                    "measured_at": at,
+                }
+                status, answer = send(arguments.url, token, body)
+                if status != 201:
+                    print(f"The server answered {status}: {answer}", file=sys.stderr)
+                    return 1
+        return 0
+
+    try:
+        while True:
+            at = now()
+            for device in arguments.devices:
+                body = dict(compute_reading(arguments.seed, device, at))
+                status, answer = send(arguments.url, token, body)
+                if status != 201:
+                    print(f"The server answered {status}: {answer}", file=sys.stderr)
+                    return 1
+            sleep(arguments.interval)
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(
+        main(
+            sys.argv[1:], os.environ, send_reading, lambda: int(time.time()), time.sleep
+        )
+    )

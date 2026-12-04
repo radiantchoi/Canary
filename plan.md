@@ -50,7 +50,7 @@
 - [x] **T3.2 IMPL:** `send_reading`.
 
 ### T4: The command
-- [ ] **T4.1 TEST:** `main` with a fake `send` that records its calls and returns `(201, "{}")`, `now` returning `1796275200`, and a fake `sleep`. "Token" means `environ = {"CANARY_TOKEN": "secret-token"}`.
+- [x] **T4.1 TEST:** `main` with a fake `send` that records its calls and returns `(201, "{}")`, `now` returning `1796275200`, and a fake `sleep`. "Token" means `environ = {"CANARY_TOKEN": "secret-token"}`.
   - `environ = {}` and `["backfill"]`: returns a non-zero code, `send` is never called, and standard error contains `CANARY_TOKEN`. The same with `{"CANARY_TOKEN": ""}`, and with `["live"]`.
   - Token, `["backfill", "--interval", "3600"]`: returns `0`; `send` is called 50 times; the calls go through the times of `backfill_times(1796275200, 1, 3600)` in order, `living-room` then `bedroom` at each; every call has url `http://127.0.0.1:8000` and token `secret-token`; each body is `compute_reading(0, device, time)` plus `measured_at` equal to that time.
   - Token, `["backfill", "--days", "2", "--interval", "3600", "--device", "kitchen", "--device", "study", "--seed", "7", "--url", "http://pi.local:8000"]`: 98 calls (49 times × 2), devices `kitchen` then `study`, url `http://pi.local:8000`, bodies from seed `7`.
@@ -58,7 +58,7 @@
   - Token, `["live"]`, with `sleep` raising `KeyboardInterrupt` on its 2nd call: returns `0`; `send` is called 4 times (`living-room`, `bedroom`, `living-room`, `bedroom`); no body has `measured_at`; each body equals `compute_reading(0, device, 1796275200)`; `sleep` was called with `60`.
   - Token, `["live", "--interval", "10"]`, `sleep` raising `KeyboardInterrupt` on its 1st call: `sleep` was called with `10`, and `send` 2 times.
   - Token, `["live"]` with `send` returning `(401, "")`: returns a non-zero code after 1 call, and `sleep` is never called.
-- [ ] **T4.2 IMPL:** `main`, its arguments, and the two modes.
+- [x] **T4.2 IMPL:** `main`, its arguments, and the two modes.
 - [ ] **T4.3 REFACTOR:** If `main` is long, split it into one function per mode.
 
 ## 4. Definition of Done

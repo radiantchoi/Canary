@@ -9,7 +9,7 @@ from itertools import pairwise
 
 import pytest
 
-from tools.simulate import backfill_times, compute_reading, send_reading
+from tools.simulate import backfill_times, compute_reading, main, send_reading
 
 WEEK_START = 1796188800
 DAY = 86400
@@ -195,3 +195,164 @@ def test_send_reading_returns_an_error_status(fake_server: FakeServer) -> None:
     result = send_reading(fake_server.url, "secret-token", {"device": "bedroom"})
 
     assert result == (422, '{"detail": "bad"}')
+
+
+NOW = 1796275200
+TOKEN = {"CANARY_TOKEN": "secret-token"}
+
+
+@dataclass
+class FakeSend:
+    """Records each reading the command sends, and answers with a set result."""
+
+    result: tuple[int, str] = (201, "{}")
+    calls: list[tuple[str, str, dict[str, object]]] = field(default_factory=list)
+
+    def __call__(
+        self, url: str, token: str, body: dict[str, object]
+    ) -> tuple[int, str]:
+        """Records one call."""
+        self.calls.append((url, token, body))
+        return self.result
+
+
+@dataclass
+class FakeSleep:
+    """Records each wait, and stops the command on a set call."""
+
+    interrupt_on: int = 0
+    calls: list[float] = field(default_factory=list)
+
+    def __call__(self, seconds: float) -> None:
+        """Records one wait, raising KeyboardInterrupt on the set call."""
+        self.calls.append(seconds)
+        if len(self.calls) == self.interrupt_on:
+            raise KeyboardInterrupt
+
+
+def run(
+    argv: list[str],
+    environ: dict[str, str],
+    send: FakeSend,
+    sleep: FakeSleep | None = None,
+) -> int:
+    """Runs the command with a fixed clock."""
+    return main(argv, environ, send, lambda: NOW, sleep or FakeSleep())
+
+
+@pytest.mark.parametrize(
+    ("environ", "argv"),
+    [
+        ({}, ["backfill"]),
+        ({"CANARY_TOKEN": ""}, ["backfill"]),
+        ({}, ["live"]),
+    ],
+)
+def test_a_missing_token_stops_before_sending(
+    environ: dict[str, str], argv: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without a token the command ends with a message and sends nothing."""
+    send = FakeSend()
+
+    assert run(argv, environ, send) != 0
+
+    assert send.calls == []
+    assert "CANARY_TOKEN" in capsys.readouterr().err
+
+
+def test_backfill_sends_each_device_at_each_time() -> None:
+    """Backfill goes through the times oldest first, every device at each."""
+    send = FakeSend()
+
+    assert run(["backfill", "--interval", "3600"], TOKEN, send) == 0
+
+    expected = [
+        (
+            "http://127.0.0.1:8000",
+            "secret-token",
+            {**compute_reading(0, device, at), "measured_at": at},
+        )
+        for at in backfill_times(NOW, 1, 3600)
+        for device in ["living-room", "bedroom"]
+    ]
+    assert len(send.calls) == 50
+    assert send.calls == expected
+
+
+def test_backfill_follows_its_options() -> None:
+    """Days, interval, devices, seed, and url change what backfill sends."""
+    send = FakeSend()
+    argv = [
+        "backfill",
+        "--days", "2",
+        "--interval", "3600",
+        "--device", "kitchen",
+        "--device", "study",
+        "--seed", "7",
+        "--url", "http://pi.local:8000",
+    ]  # fmt: skip
+
+    assert run(argv, TOKEN, send) == 0
+
+    expected = [
+        (
+            "http://pi.local:8000",
+            "secret-token",
+            {**compute_reading(7, device, at), "measured_at": at},
+        )
+        for at in backfill_times(NOW, 2, 3600)
+        for device in ["kitchen", "study"]
+    ]
+    assert len(send.calls) == 98
+    assert send.calls == expected
+
+
+def test_backfill_stops_on_an_answer_other_than_201(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A refused reading ends backfill with the status and the body."""
+    send = FakeSend(result=(422, '{"detail": "bad"}'))
+
+    assert run(["backfill", "--interval", "3600"], TOKEN, send) != 0
+
+    assert len(send.calls) == 1
+    err = capsys.readouterr().err
+    assert "422" in err
+    assert '{"detail": "bad"}' in err
+
+
+def test_live_sends_every_interval_until_stopped() -> None:
+    """Live sends each device now, waits, and ends cleanly when interrupted."""
+    send = FakeSend()
+    sleep = FakeSleep(interrupt_on=2)
+
+    assert run(["live"], TOKEN, send, sleep) == 0
+
+    devices = ["living-room", "bedroom", "living-room", "bedroom"]
+    assert [body["device"] for _, _, body in send.calls] == devices
+    for _, _, body in send.calls:
+        assert "measured_at" not in body
+        assert body == compute_reading(0, str(body["device"]), NOW)
+    assert sleep.calls == [60, 60]
+
+
+def test_live_waits_for_the_interval_given() -> None:
+    """Live waits the interval given between two rounds."""
+    send = FakeSend()
+    sleep = FakeSleep(interrupt_on=1)
+
+    assert run(["live", "--interval", "10"], TOKEN, send, sleep) == 0
+
+    assert sleep.calls == [10]
+    assert len(send.calls) == 2
+
+
+def test_live_stops_on_an_answer_other_than_201() -> None:
+    """A refused reading ends live before it waits."""
+    send = FakeSend(result=(401, ""))
+    sleep = FakeSleep()
+
+    assert run(["live"], TOKEN, send, sleep) != 0
+
+    assert len(send.calls) == 1
+    assert sleep.calls == []
