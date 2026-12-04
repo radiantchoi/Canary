@@ -7,6 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 type DeviceName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,32}$")]
 
+# What the SCD41 and the device can report, shared by requests and stored readings.
+type Co2Ppm = Annotated[int, Field(ge=0, le=40000)]
+type TemperatureC = Annotated[float, Field(ge=-45, le=130)]
+type HumidityPercent = Annotated[float, Field(ge=0, le=100)]
+type RssiDbm = Annotated[int, Field(ge=-127, le=0)]
+type UptimeS = Annotated[int, Field(ge=0)]
+type MeasuredAt = Annotated[int, Field(gt=0)]
+
 # How far ahead of the server's clock a device's `measured_at` may be.
 MAX_SECONDS_AHEAD = 300
 
@@ -18,12 +26,12 @@ class ReadingRequest(BaseModel):
     model_config = ConfigDict(strict=True)
 
     device: DeviceName
-    co2_ppm: int = Field(ge=0, le=40000)
-    temperature_c: float = Field(ge=-45, le=130)
-    humidity_percent: float = Field(ge=0, le=100)
-    rssi_dbm: int | None = Field(default=None, ge=-127, le=0)
-    uptime_s: int | None = Field(default=None, ge=0)
-    measured_at: int | None = Field(default=None, gt=0)
+    co2_ppm: Co2Ppm
+    temperature_c: TemperatureC
+    humidity_percent: HumidityPercent
+    rssi_dbm: RssiDbm | None = None
+    uptime_s: UptimeS | None = None
+    measured_at: MeasuredAt | None = None
 
     @field_validator("measured_at")
     @classmethod
@@ -39,12 +47,12 @@ class Reading(BaseModel):
     """A stored reading, as the responses give it."""
 
     device: DeviceName
-    co2_ppm: int = Field(ge=0, le=40000)
-    temperature_c: float = Field(ge=-45, le=130)
-    humidity_percent: float = Field(ge=0, le=100)
-    rssi_dbm: int | None = Field(default=None, ge=-127, le=0)
-    uptime_s: int | None = Field(default=None, ge=0)
-    measured_at: int = Field(gt=0)
+    co2_ppm: Co2Ppm
+    temperature_c: TemperatureC
+    humidity_percent: HumidityPercent
+    rssi_dbm: RssiDbm | None = None
+    uptime_s: UptimeS | None = None
+    measured_at: MeasuredAt
 
 
 class DeviceState(BaseModel):
