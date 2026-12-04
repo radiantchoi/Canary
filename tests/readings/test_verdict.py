@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.features.readings.verdict import ventilation_needed
+from app.features.readings.verdict import is_stale, ventilation_needed
 
 
 def test_no_reading_outside_the_band_is_not_needed() -> None:
@@ -53,3 +53,20 @@ def test_agrees_with_the_rule_followed_reading_by_reading(
 ) -> None:
     """The verdict from the latest value outside the band matches the hysteresis."""
     assert ventilation_needed(_latest_outside_band(readings)) is expected
+
+
+NOW = 1796275200
+
+
+@pytest.mark.parametrize(
+    ("measured_at", "expected"),
+    [
+        (NOW, False),
+        (NOW - 600, False),
+        (NOW - 601, True),
+        (NOW + 300, False),
+    ],
+)
+def test_stale_after_600_seconds(measured_at: int, expected: bool) -> None:
+    """A reading is stale only when it is more than 600 seconds before now."""
+    assert is_stale(measured_at, NOW) is expected

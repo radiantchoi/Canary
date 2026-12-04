@@ -43,12 +43,12 @@
 - [x] **T1.2 IMPL:** The constants and `ventilation_needed`.
 
 ### T2: Stale
-- [ ] **T2.1 TEST:** With `now = 1796275200`:
+- [x] **T2.1 TEST:** With `now = 1796275200`:
   - `is_stale(1796275200, now)` is `False`.
   - `is_stale(1796274600, now)` (600 seconds before) is `False`.
   - `is_stale(1796274599, now)` (601 seconds before) is `True`.
   - `is_stale(1796275500, now)` (300 seconds ahead) is `False`.
-- [ ] **T2.2 IMPL:** `STALE_AFTER_S` and `is_stale`.
+- [x] **T2.2 IMPL:** `STALE_AFTER_S` and `is_stale`.
 
 ### T3: Accuracy range
 - [ ] **T3.1 TEST:**

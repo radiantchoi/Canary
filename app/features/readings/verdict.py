@@ -6,6 +6,7 @@ without depending on schemas.
 
 VENTILATION_NEEDED_FROM_PPM = 1000
 VENTILATION_NOT_NEEDED_UP_TO_PPM = 800
+STALE_AFTER_S = 600
 
 
 def ventilation_needed(latest_co2_outside_band_ppm: int | None) -> bool:
@@ -33,3 +34,16 @@ def ventilation_needed(latest_co2_outside_band_ppm: int | None) -> bool:
     raise ValueError(
         f"{latest_co2_outside_band_ppm} ppm is inside the band where the verdict stays"
     )
+
+
+def is_stale(measured_at: int, now: int) -> bool:
+    """Return whether a device has stopped sending.
+
+    Args:
+        measured_at: Unix seconds of the device's latest reading.
+        now: The server's time, in unix seconds.
+
+    Returns:
+        True when the reading is more than ``STALE_AFTER_S`` seconds before now.
+    """
+    return now - measured_at > STALE_AFTER_S
