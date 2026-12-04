@@ -1,0 +1,35 @@
+"""Judging a device's state from plain values.
+
+The module imports nothing from the project, so the query and the service can use it
+without depending on schemas.
+"""
+
+VENTILATION_NEEDED_FROM_PPM = 1000
+VENTILATION_NOT_NEEDED_UP_TO_PPM = 800
+
+
+def ventilation_needed(latest_co2_outside_band_ppm: int | None) -> bool:
+    """Return the ventilation verdict after all of a device's readings.
+
+    Between the two thresholds the previous verdict stays, so the verdict follows from
+    the latest reading outside that band alone.
+
+    Args:
+        latest_co2_outside_band_ppm: The ``co2_ppm`` of the device's latest reading
+            that is not between 801 and 999, or None when there is no such reading.
+
+    Returns:
+        True when ventilation is needed.
+
+    Raises:
+        ValueError: If the value is inside the band, between 801 and 999.
+    """
+    if latest_co2_outside_band_ppm is None:
+        return False
+    if latest_co2_outside_band_ppm >= VENTILATION_NEEDED_FROM_PPM:
+        return True
+    if latest_co2_outside_band_ppm <= VENTILATION_NOT_NEEDED_UP_TO_PPM:
+        return False
+    raise ValueError(
+        f"{latest_co2_outside_band_ppm} ppm is inside the band where the verdict stays"
+    )

@@ -26,7 +26,7 @@
 ## 3. Todo List
 
 ### T1: Ventilation verdict
-- [ ] **T1.1 TEST:** In `tests/readings/test_verdict.py`:
+- [x] **T1.1 TEST:** In `tests/readings/test_verdict.py`:
   - `ventilation_needed(None)` is `False`.
   - `ventilation_needed(1000)` and `ventilation_needed(40000)` are `True`.
   - `ventilation_needed(800)` and `ventilation_needed(0)` are `False`.
@@ -40,7 +40,7 @@
     - `[1000, 900, 800]` → `False`
     - `[1200, 750, 999]` → `False`
     - `[600, 1000, 850, 999, 801]` → `True`
-- [ ] **T1.2 IMPL:** The constants and `ventilation_needed`.
+- [x] **T1.2 IMPL:** The constants and `ventilation_needed`.
 
 ### T2: Stale
 - [ ] **T2.1 TEST:** With `now = 1796275200`:
