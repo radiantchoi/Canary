@@ -6,7 +6,12 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.features.readings.schemas import ReadingRequest
+from app.features.readings.schemas import (
+    Averages,
+    DeviceState,
+    Reading,
+    ReadingRequest,
+)
 
 EXAMPLE: dict[str, Any] = {
     "device": "living-room",
@@ -157,3 +162,76 @@ def test_integer_number_is_accepted_as_float(name: str, value: int) -> None:
     kept = getattr(reading, name)
     assert kept == float(value)
     assert isinstance(kept, float)
+
+
+DEVICE_STATE_EXAMPLE: dict[str, Any] = {
+    "device": "living-room",
+    "ventilation_needed": True,
+    "stale": False,
+    "outside_accuracy_range": [],
+    "latest": EXAMPLE | {"co2_ppm": 1042},
+}
+
+AVERAGES_EXAMPLE: dict[str, Any] = {
+    "device": "living-room",
+    "bucket_s": 300,
+    "points": [
+        {
+            "start": 1796274300,
+            "co2_ppm_avg": 812.4,
+            "temperature_c_avg": 23.4,
+            "humidity_percent_avg": 41.2,
+            "count": 5,
+        }
+    ],
+}
+
+
+def test_stored_reading_requires_measured_at() -> None:
+    """A stored Reading always has `measured_at`."""
+    body = {key: value for key, value in EXAMPLE.items() if key != "measured_at"}
+
+    with pytest.raises(ValidationError):
+        Reading.model_validate(body)
+
+
+def test_device_state_dumps_as_the_spec_example() -> None:
+    """A device state gives the JSON of the spec, keys in the spec's order."""
+    dumped = DeviceState.model_validate(DEVICE_STATE_EXAMPLE).model_dump(mode="json")
+
+    assert dumped == DEVICE_STATE_EXAMPLE
+    assert list(dumped) == list(DEVICE_STATE_EXAMPLE)
+    assert list(dumped["latest"]) == list(DEVICE_STATE_EXAMPLE["latest"])
+
+
+def test_outside_accuracy_range_accepts_co2_and_temperature() -> None:
+    """`outside_accuracy_range` may name `co2_ppm` and `temperature_c`."""
+    state = DEVICE_STATE_EXAMPLE | {
+        "outside_accuracy_range": ["co2_ppm", "temperature_c"]
+    }
+
+    DeviceState.model_validate(state)
+
+
+def test_outside_accuracy_range_rejects_humidity() -> None:
+    """`humidity_percent` has no accuracy range, so it is never named."""
+    state = DEVICE_STATE_EXAMPLE | {"outside_accuracy_range": ["humidity_percent"]}
+
+    with pytest.raises(ValidationError):
+        DeviceState.model_validate(state)
+
+
+def test_averages_dump_as_the_spec_example() -> None:
+    """Averages give the JSON of the spec, keys in the spec's order."""
+    dumped = Averages.model_validate(AVERAGES_EXAMPLE).model_dump(mode="json")
+
+    assert dumped == AVERAGES_EXAMPLE
+    assert list(dumped) == list(AVERAGES_EXAMPLE)
+    assert list(dumped["points"][0]) == list(AVERAGES_EXAMPLE["points"][0])
+
+
+def test_averages_without_points_dump_an_empty_list() -> None:
+    """Averages with no bucket give an empty `points`."""
+    averages = Averages.model_validate(AVERAGES_EXAMPLE | {"points": []})
+
+    assert averages.model_dump(mode="json")["points"] == []

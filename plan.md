@@ -56,12 +56,12 @@
 - [x] **T3.2 IMPL:** Strict mode on `ReadingRequest`.
 
 ### T4: Response models
-- [ ] **T4.1 TEST:**
+- [x] **T4.1 TEST:**
   - `Reading.model_validate` of the example without `measured_at`: rejected.
   - `DeviceState` built from the spec's example of `GET /api/devices` (one item: `living-room`, `ventilation_needed` `true`, `stale` `false`, `outside_accuracy_range` `[]`, `latest` with `co2_ppm` 1042 and the other values of the example): `model_dump(mode="json")` equals that item, and its keys, and those of `latest`, are in the order of the spec's example.
   - `DeviceState` with `outside_accuracy_range` `["co2_ppm", "temperature_c"]` is accepted; with `["humidity_percent"]` it is rejected.
   - `Averages` built from the spec's example of the averages response (`device` `living-room`, `bucket_s` 300, one point: `start` 1796274300, `co2_ppm_avg` 812.4, `temperature_c_avg` 23.4, `humidity_percent_avg` 41.2, `count` 5): `model_dump(mode="json")` equals it, keys in the spec's order. With `points` `[]` it dumps `"points": []`.
-- [ ] **T4.2 IMPL:** `Reading`, `DeviceState`, `AveragePoint`, `Averages`.
+- [x] **T4.2 IMPL:** `Reading`, `DeviceState`, `AveragePoint`, `Averages`.
 
 ### T5: Query of the averages
 - [ ] **T5.1 TEST:** With `AveragesQuery.model_validate`:
