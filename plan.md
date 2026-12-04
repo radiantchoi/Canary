@@ -25,11 +25,11 @@
 ## 3. Todo List
 
 ### T1: Store a reading
-- [ ] **T1.1 TEST:** In `tests/readings/test_repository.py`:
+- [x] **T1.1 TEST:** In `tests/readings/test_repository.py`:
   - `insert_reading` of `Reading(device="living-room", co2_ppm=812, temperature_c=23.4, humidity_percent=41.2, rssi_dbm=-58, uptime_s=86400, measured_at=1796274300)`: `SELECT measured_at, device, co2_ppm, temperature_c, humidity_percent, rssi_dbm, uptime_s FROM readings` gives exactly `[(1796274300, "living-room", 812, 23.4, 41.2, -58, 86400)]`.
   - `insert_reading` of `reading("bedroom", 700, T)` (no `rssi_dbm`, no `uptime_s`): the row has `NULL` in `rssi_dbm` and `uptime_s`.
   - On a file `tmp_path / "canary.sqlite3"` (with `create_schema`), after `insert_reading` of one reading, a second connection from `connect` on the same file counts 1 row: the insert is committed.
-- [ ] **T1.2 IMPL:** `insert_reading`.
+- [x] **T1.2 IMPL:** `insert_reading`.
 
 ### T2: Latest reading of each device
 - [ ] **T2.1 TEST:**
