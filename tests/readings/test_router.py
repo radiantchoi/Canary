@@ -253,3 +253,102 @@ def test_a_rejected_reading_is_not_stored(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+@pytest.fixture
+def averages_set(client: TestClient) -> TestClient:
+    """Post the readings of the service's averages scenario."""
+    post(
+        client,
+        "living-room",
+        800,
+        NOW - 600,
+        {"temperature_c": 20.0, "humidity_percent": 40.0},
+    )
+    post(
+        client,
+        "living-room",
+        900,
+        NOW - 540,
+        {"temperature_c": 22.0, "humidity_percent": 42.0},
+    )
+    post(
+        client,
+        "living-room",
+        1000,
+        NOW - 300,
+        {"temperature_c": 24.0, "humidity_percent": 50.0},
+    )
+    post(client, "bedroom", 2000, NOW - 600)
+    return client
+
+
+def test_get_averages_per_bucket(averages_set: TestClient) -> None:
+    """The device's readings in the range are averaged per bucket of time."""
+    response = averages_set.get(
+        f"/api/devices/living-room/averages?from={NOW - 600}&to={NOW}&bucket_s=300"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "device": "living-room",
+        "bucket_s": 300,
+        "points": [
+            {
+                "start": NOW - 600,
+                "co2_ppm_avg": 850.0,
+                "temperature_c_avg": 21.0,
+                "humidity_percent_avg": 41.0,
+                "count": 2,
+            },
+            {
+                "start": NOW - 300,
+                "co2_ppm_avg": 1000.0,
+                "temperature_c_avg": 24.0,
+                "humidity_percent_avg": 50.0,
+                "count": 1,
+            },
+        ],
+    }
+
+
+def test_get_averages_of_a_device_without_readings(averages_set: TestClient) -> None:
+    """A device name that was never stored gives no points, not an error."""
+    response = averages_set.get(
+        f"/api/devices/kitchen/averages?from={NOW - 600}&to={NOW}&bucket_s=300"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"device": "kitchen", "bucket_s": 300, "points": []}
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"/api/devices/living-room/averages?from={NOW - 600}&to={NOW}",
+        f"/api/devices/living-room/averages?from={NOW - 600}&to={NOW}&bucket_s=59",
+        f"/api/devices/living-room/averages?from={NOW}&to={NOW}&bucket_s=300",
+        "/api/devices/living-room/averages?from=0&to=150001&bucket_s=300",
+        f"/api/devices/living-room/averages?from=-1&to={NOW}&bucket_s=300",
+        f"/api/devices/living-room/averages?from=abc&to={NOW}&bucket_s=300",
+        "/api/devices/Living-Room/averages?from=0&to=600&bucket_s=300",
+        f"/api/devices/{'a' * 33}/averages?from=0&to=600&bucket_s=300",
+    ],
+    ids=[
+        "no bucket_s",
+        "bucket_s below 60",
+        "from equal to to",
+        "more than 500 buckets",
+        "negative from",
+        "from not a number",
+        "device with an uppercase letter",
+        "device longer than 32 characters",
+    ],
+)
+def test_get_averages_with_invalid_parameters_is_unprocessable(
+    client: TestClient, url: str
+) -> None:
+    """A missing or invalid parameter, or an invalid device name, gives 422."""
+    response = client.get(url)
+
+    assert response.status_code == 422
