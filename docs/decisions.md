@@ -3,6 +3,11 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 A plan names no function with more than five parameters
+- **Decision:** The helper `store(connection, device, measured_at, (co2_ppm, temperature_c, humidity_percent))` in `tests/readings/test_aggregation.py` stays as the hand wrote it. A plan does not name a function, test helpers included, with more than five parameters, Ruff's `max-args`.
+- **Reason:** The plan gave the helper six parameters, which `PLR0913` rejects, so it could not be followed as written. The tuple reads clearly and keeps the lint rule.
+- **Alternatives:** Storing the test rows through `insert_reading`, which ties the tests of aggregation to the repository.
+
 ### 2026-12-05 mypy runs with the Pydantic plugin
 - **Decision:** `[tool.mypy]` in `pyproject.toml` has `plugins = ["pydantic.mypy"]`, and the `type: ignore[call-arg]` comments on `Settings()` calls go.
 - **Reason:** Without the plugin, mypy reads `Settings()` as missing the required `token`, which comes from the environment, and every call needs a `type: ignore`. More calls come with the endpoints. The plugin ships with Pydantic, so no dependency changes.
