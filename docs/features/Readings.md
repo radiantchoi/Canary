@@ -20,6 +20,8 @@ Receives readings from the devices, stores them, and tells the dashboard each de
 
 Validation rejects only what the sensor cannot report. The bounds of `co2_ppm`, `temperature_c`, and `humidity_percent` are the output range of the SCD41 (datasheet 1.5), not the range in which its accuracy is specified (400 to 5000 ppm, -10 to 60 °C). A value outside the accuracy range, such as 380 ppm or 65 °C, is stored as it is. Judging such a value inaccurate is the application's job where it uses the reading, not validation's.
 
+A device sends one reading every 60 seconds. The server does not enforce this: a reading that comes sooner or later is stored like any other.
+
 ### Storage
 ```sql
 CREATE TABLE readings (
@@ -54,13 +56,25 @@ The SCD41 specifies its accuracy only inside these ranges (datasheet 1.5). Both 
 
 A value outside its range is stored and used like any other, also for the verdict. The server judges it when it answers "List the Devices", and names the field in `outside_accuracy_range`. The averages do not mark such values.
 
+### Configuration
+The server reads its settings from environment variables. If the folder it is started in has a `.env` file, it reads that too.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `CANARY_TOKEN` | The token `POST /api/readings` accepts | None. Without it, or with an empty value, the server does not start. |
+| `CANARY_DATABASE_PATH` | Path of the SQLite file | `canary.sqlite3`, in the folder the server is started in |
+
+- The repository holds `.env.example` with both names and no token. `.env` itself is never committed.
+- The address and the port are not settings: they are options of the command that runs the server.
+- Tests do not depend on a `.env` file: they give the settings themselves.
+
 ## API Interface (Endpoints)
 
 ### 1. Receive a Reading
 - Summary: Store one reading sent by a device.
 - Method: `POST /api/readings`
 - Request(Input)
-  - Header: `Authorization: Bearer <token>`, one fixed token
+  - Header: `Authorization: Bearer <token>`, one fixed token: the value of `CANARY_TOKEN`
   - Body: a Reading as JSON
     ```json
     {
@@ -168,6 +182,33 @@ The verdict is not stored. It is computed when asked for: it is "needed" exactly
 - Step 1: Validate the parameters. If one is missing or breaks the allowed values, answer `422`.
 - Step 2: Average the device's readings in the range per bucket, in SQL.
 - Step 3: Answer `200` with the points in order of `start`.
+
+## Simulation Script
+`tools/simulate.py` sends readings to a running server in place of the devices, through `POST /api/readings`.
+
+```text
+uv run python tools/simulate.py backfill --days 7
+uv run python tools/simulate.py live
+```
+
+- **`backfill`:** fills the past. For each device it sends one reading for every `--interval` seconds from `--days` days ago up to now, oldest first, each with its `measured_at`. `--days` defaults to 1.
+- **`live`:** sends one reading for each device at once, and again every `--interval` seconds until it is stopped. These readings have no `measured_at`.
+- **Options of both:**
+
+  | Option | Default | Meaning |
+  |---|---|---|
+  | `--url` | `http://127.0.0.1:8000` | Where the server is |
+  | `--device` | `living-room` and `bedroom` | A device name. May be given several times. |
+  | `--interval` | 60 | Seconds between two readings of one device |
+  | `--seed` | 0 | The same seed, device, and time give the same reading |
+
+- **Token:** read from `CANARY_TOKEN`. Without it the script ends with a message and a non-zero exit code, before it sends anything.
+- **Values:** a reading is computed from the seed, the device, and the time alone.
+  - `co2_ppm` stays between 400 and 2500. It rises as if people were in the room and falls as if a window were opened: within any 24 hours of one device it goes above 1000 and below 800, at least once each.
+  - `temperature_c` stays between 18 and 28, and `humidity_percent` between 30 and 60. Both change slowly.
+  - `rssi_dbm` stays between -80 and -40. `uptime_s` grows by the interval from one reading to the next.
+- **Failure:** if the server answers anything but `201`, the script prints the status and the body and ends with a non-zero exit code.
+- **Implementation:** the script sends with the standard library and adds no dependency. Computing a reading is a function without network access, tested with pytest in `tests/tools/`.
 
 ## Out of Scope
 - An endpoint that returns stored readings as they are, without averaging.
