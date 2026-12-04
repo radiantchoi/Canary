@@ -169,27 +169,80 @@ def main(
         return 1
 
     if arguments.mode == "backfill":
-        for at in backfill_times(now(), arguments.days, arguments.interval):
-            for device in arguments.devices:
-                body = {
-                    **compute_reading(arguments.seed, device, at),
-                    "measured_at": at,
-                }
-                status, answer = send(arguments.url, token, body)
-                if status != 201:
-                    print(f"The server answered {status}: {answer}", file=sys.stderr)
-                    return 1
-        return 0
+        return run_backfill(arguments, token, send, now())
+    return run_live(arguments, token, send, now, sleep)
 
+
+def send_round(
+    arguments: argparse.Namespace, token: str, send: Send, at: int, backfill: bool
+) -> bool:
+    """Sends the reading of every device at one time.
+
+    Args:
+        arguments: The options of the command.
+        token: The token the server expects.
+        send: Sends one reading.
+        at: The time of the readings, in unix seconds.
+        backfill: Whether the readings carry `measured_at`.
+
+    Returns:
+        True when the server stored every reading. Otherwise it prints the answer
+        and returns False at the first reading it refused.
+    """
+    for device in arguments.devices:
+        body: dict[str, object] = dict(compute_reading(arguments.seed, device, at))
+        if backfill:
+            body["measured_at"] = at
+        status, answer = send(arguments.url, token, body)
+        if status != 201:
+            print(f"The server answered {status}: {answer}", file=sys.stderr)
+            return False
+    return True
+
+
+def run_backfill(
+    arguments: argparse.Namespace, token: str, send: Send, now: int
+) -> int:
+    """Fills the past days with readings, oldest first.
+
+    Args:
+        arguments: The options of the command.
+        token: The token the server expects.
+        send: Sends one reading.
+        now: The current time, in unix seconds.
+
+    Returns:
+        The exit code.
+    """
+    for at in backfill_times(now, arguments.days, arguments.interval):
+        if not send_round(arguments, token, send, at, backfill=True):
+            return 1
+    return 0
+
+
+def run_live(
+    arguments: argparse.Namespace,
+    token: str,
+    send: Send,
+    now: Callable[[], int],
+    sleep: Callable[[float], None],
+) -> int:
+    """Sends readings every interval until stopped with Ctrl-C.
+
+    Args:
+        arguments: The options of the command.
+        token: The token the server expects.
+        send: Sends one reading.
+        now: The current time, in unix seconds.
+        sleep: Waits the given seconds.
+
+    Returns:
+        The exit code: 0 when stopped, 1 when the server refused a reading.
+    """
     try:
         while True:
-            at = now()
-            for device in arguments.devices:
-                body = dict(compute_reading(arguments.seed, device, at))
-                status, answer = send(arguments.url, token, body)
-                if status != 201:
-                    print(f"The server answered {status}: {answer}", file=sys.stderr)
-                    return 1
+            if not send_round(arguments, token, send, now(), backfill=False):
+                return 1
             sleep(arguments.interval)
     except KeyboardInterrupt:
         return 0

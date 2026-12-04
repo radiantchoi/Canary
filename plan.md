@@ -59,7 +59,7 @@
   - Token, `["live", "--interval", "10"]`, `sleep` raising `KeyboardInterrupt` on its 1st call: `sleep` was called with `10`, and `send` 2 times.
   - Token, `["live"]` with `send` returning `(401, "")`: returns a non-zero code after 1 call, and `sleep` is never called.
 - [x] **T4.2 IMPL:** `main`, its arguments, and the two modes.
-- [ ] **T4.3 REFACTOR:** If `main` is long, split it into one function per mode.
+- [x] **T4.3 REFACTOR:** If `main` is long, split it into one function per mode.
 
 ## 4. Definition of Done
 - [ ] `uv run python tools/simulate.py backfill --days 7` and `uv run python tools/simulate.py live` send readings as the spec describes, and stop with a message on a missing token or an answer other than `201`.
