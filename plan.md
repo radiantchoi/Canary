@@ -27,14 +27,14 @@
 ## 3. Todo List
 
 ### T1: Computing a reading
-- [ ] **T1.1 TEST:** In `tests/tools/test_simulate.py`. "The week" means every 60 seconds from `1796188800` up to but not including `1796188800 + 7 * 86400`.
+- [x] **T1.1 TEST:** In `tests/tools/test_simulate.py`. "The week" means every 60 seconds from `1796188800` up to but not including `1796188800 + 7 * 86400`.
   - `compute_reading(0, "living-room", 1796274300)` called twice gives equal results.
   - Over the week, for `living-room` and `bedroom`, seeds `0` and `1`: `400 <= co2_ppm <= 2500`, `18 <= temperature_c <= 28`, `30 <= humidity_percent <= 60`, `-80 <= rssi_dbm <= -40`, `uptime_s >= 0`; `co2_ppm`, `rssi_dbm`, `uptime_s` are `int` and `temperature_c`, `humidity_percent` are `float`; `device` equals the device given.
   - For `living-room` and `bedroom`, seeds `0` and `1`, and each 24-hour window starting at `1796188800 + k * 21600` for `k` from 0 to 20, sampled every 60 seconds: the largest `co2_ppm` is above 1000 and the smallest is below 800.
   - Over the week, for each device and seed `0`, between two readings 60 seconds apart: `temperature_c` changes by at most 0.1 and `humidity_percent` by at most 0.5.
   - `compute_reading(0, d, t + 60).uptime_s - compute_reading(0, d, t).uptime_s == 60` for `d = "living-room"` and `t = 1796274300`.
   - Over the first 24 hours of the week, the `co2_ppm` of seed `0` and seed `1` for `living-room` differ at least once, and the `co2_ppm` of `living-room` and `bedroom` for seed `0` differ at least once.
-- [ ] **T1.2 IMPL:** `SimulatedReading` and `compute_reading`.
+- [x] **T1.2 IMPL:** `SimulatedReading` and `compute_reading`.
 
 ### T2: Backfill times
 - [ ] **T2.1 TEST:**
