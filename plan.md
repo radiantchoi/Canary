@@ -67,12 +67,12 @@
 - [x] **T3.2 IMPL:** The `GET /api/devices` endpoint.
 
 ### T4: Averages of a Device over HTTP
-- [ ] **T4.1 TEST:** With the readings of T1's averages scenario posted:
+- [x] **T4.1 TEST:** With the readings of T1's averages scenario posted:
   - `GET /api/devices/living-room/averages?from={NOW - 600}&to={NOW}&bucket_s=300` (no header) gives `200` and exactly `{"device": "living-room", "bucket_s": 300, "points": [{"start": NOW - 600, "co2_ppm_avg": 850.0, "temperature_c_avg": 21.0, "humidity_percent_avg": 41.0, "count": 2}, {"start": NOW - 300, "co2_ppm_avg": 1000.0, "temperature_c_avg": 24.0, "humidity_percent_avg": 50.0, "count": 1}]}`.
   - The same for `kitchen`: `200` with `"points": []`.
   - Each of these gives `422`: no `bucket_s`; `bucket_s=59`; `from` equal to `to`; `from=0&to=150001&bucket_s=300`; `from=-1`; `from=abc`; the device `Living-Room`; the device `a` repeated 33 times.
-- [ ] **T4.2 IMPL:** The averages endpoint.
-- [ ] **T4.3 REFACTOR:** If the router tests repeat the posting of readings, share it in a helper of the test file.
+- [x] **T4.2 IMPL:** The averages endpoint.
+- [x] **T4.3 REFACTOR:** If the router tests repeat the posting of readings, share it in a helper of the test file.
 
 ## 4. Definition of Done
 - [ ] A device can send a reading with the token, and anyone in the home network can read the devices' states and their averages, as the spec describes.
