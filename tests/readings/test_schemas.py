@@ -1,0 +1,108 @@
+"""Tests of the request and response models of readings."""
+
+import time
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from app.features.readings.schemas import ReadingRequest
+
+EXAMPLE: dict[str, Any] = {
+    "device": "living-room",
+    "co2_ppm": 812,
+    "temperature_c": 23.4,
+    "humidity_percent": 41.2,
+    "rssi_dbm": -58,
+    "uptime_s": 86400,
+    "measured_at": 1796274300,
+}
+
+REQUIRED_FIELDS = ["device", "co2_ppm", "temperature_c", "humidity_percent"]
+
+
+@pytest.fixture(autouse=True)
+def fixed_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fix the server's clock 300 seconds before `measured_at` of the example."""
+    monkeypatch.setattr(time, "time", lambda: 1796274000.0)
+
+
+def example_with(name: str, value: object) -> dict[str, object]:
+    """Return the example with one field set to a value."""
+    return EXAMPLE | {name: value}
+
+
+def test_example_is_accepted_with_every_value() -> None:
+    """The spec's example is accepted, and every field keeps its value."""
+    reading = ReadingRequest.model_validate(EXAMPLE)
+
+    assert reading.model_dump() == EXAMPLE
+
+
+def test_only_required_fields_leave_optional_ones_none() -> None:
+    """A request with only the required fields has no optional values."""
+    body = {name: EXAMPLE[name] for name in REQUIRED_FIELDS}
+
+    reading = ReadingRequest.model_validate(body)
+
+    assert reading.rssi_dbm is None
+    assert reading.uptime_s is None
+    assert reading.measured_at is None
+
+
+@pytest.mark.parametrize("name", REQUIRED_FIELDS)
+def test_missing_required_field_is_rejected(name: str) -> None:
+    """Each required field must be present."""
+    body = {key: value for key, value in EXAMPLE.items() if key != name}
+
+    with pytest.raises(ValidationError):
+        ReadingRequest.model_validate(body)
+
+
+@pytest.mark.parametrize("name", REQUIRED_FIELDS)
+def test_null_required_field_is_rejected(name: str) -> None:
+    """Each required field must not be null."""
+    with pytest.raises(ValidationError):
+        ReadingRequest.model_validate(example_with(name, None))
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("device", "a"),
+        ("device", "a" * 32),
+        ("device", "room-2"),
+        ("co2_ppm", 0),
+        ("co2_ppm", 40000),
+        ("temperature_c", -45),
+        ("temperature_c", 130),
+        ("humidity_percent", 0),
+        ("humidity_percent", 100),
+    ],
+)
+def test_allowed_value_is_accepted(name: str, value: object) -> None:
+    """A value at the edge of its allowed values is accepted."""
+    ReadingRequest.model_validate(example_with(name, value))
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("device", ""),
+        ("device", "a" * 33),
+        ("device", "Living-Room"),
+        ("device", "living_room"),
+        ("device", "living room"),
+        ("device", "거실"),
+        ("co2_ppm", -1),
+        ("co2_ppm", 40001),
+        ("temperature_c", -45.1),
+        ("temperature_c", 130.1),
+        ("humidity_percent", -0.1),
+        ("humidity_percent", 100.1),
+    ],
+)
+def test_value_outside_allowed_values_is_rejected(name: str, value: object) -> None:
+    """A value just outside its allowed values is rejected."""
+    with pytest.raises(ValidationError):
+        ReadingRequest.model_validate(example_with(name, value))

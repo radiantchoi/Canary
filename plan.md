@@ -31,7 +31,7 @@
 ## 3. Todo List
 
 ### T1: Required fields and their bounds
-- [ ] **T1.1 TEST:** In `tests/readings/test_schemas.py`:
+- [x] **T1.1 TEST:** In `tests/readings/test_schemas.py`:
   - The example is accepted, and every field keeps its value.
   - Only `device`, `co2_ppm`, `temperature_c`, `humidity_percent` given: accepted, with `rssi_dbm`, `uptime_s`, `measured_at` all `None`.
   - Each of the four required fields missing: rejected. Each set to `null`: rejected.
@@ -39,7 +39,7 @@
   - `co2_ppm`: `0` and `40000` accepted; `-1` and `40001` rejected.
   - `temperature_c`: `-45` and `130` accepted; `-45.1` and `130.1` rejected.
   - `humidity_percent`: `0` and `100` accepted; `-0.1` and `100.1` rejected.
-- [ ] **T1.2 IMPL:** `DeviceName` and `ReadingRequest` with the four required fields.
+- [x] **T1.2 IMPL:** `DeviceName` and `ReadingRequest` with the four required fields.
 
 ### T2: Optional fields
 - [ ] **T2.1 TEST:**
