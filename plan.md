@@ -55,11 +55,11 @@
 - [x] **T4.2 IMPL:** `check_token` as described in Interfaces.
 
 ### T5: Startup
-- [ ] **T5.1 TEST:** In `tests/test_main.py`, keeping `test_app_is_created`:
+- [x] **T5.1 TEST:** In `tests/test_main.py`, keeping `test_app_is_created`:
   - With `CANARY_TOKEN=secret-token` and `CANARY_DATABASE_PATH` set to `tmp_path / "canary.sqlite3"`, entering `with TestClient(app):` creates that file, the file holds the table `readings`, and inside the block `app.state.settings.token == "secret-token"`.
   - With no `CANARY_TOKEN`, entering `with TestClient(app):` raises `pydantic.ValidationError`.
   - `InvalidTokenError` is a key of `app.exception_handlers`.
-- [ ] **T5.2 IMPL:** The lifespan and the handler registration in `app/main.py`, as described in Interfaces.
+- [x] **T5.2 IMPL:** The lifespan and the handler registration in `app/main.py`, as described in Interfaces.
 
 ### T6: `.env.example`
 - [ ] **T6.1 CHANGE:** Create `.env.example` with exactly these two lines: `CANARY_TOKEN=` and `CANARY_DATABASE_PATH=canary.sqlite3`.
