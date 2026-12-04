@@ -49,10 +49,10 @@
 - [x] **T3.2 IMPL:** `InvalidTokenError` and `register_exception_handlers`.
 
 ### T4: Token check
-- [ ] **T4.1 TEST:** In `tests/core/test_security.py`, with `expected_token="secret-token"`:
+- [x] **T4.1 TEST:** In `tests/core/test_security.py`, with `expected_token="secret-token"`:
   - `check_token("Bearer secret-token", "secret-token")` returns `None`.
   - Each of these raises `InvalidTokenError`: `None`; `""`; `"Bearer wrong-token"`; `"secret-token"` (no scheme); `"bearer secret-token"` (lowercase scheme); `"Bearer secret-token "` (trailing space); `"Bearer 비밀"` (non-ASCII, which must raise `InvalidTokenError`, not `TypeError`).
-- [ ] **T4.2 IMPL:** `check_token` as described in Interfaces.
+- [x] **T4.2 IMPL:** `check_token` as described in Interfaces.
 
 ### T5: Startup
 - [ ] **T5.1 TEST:** In `tests/test_main.py`, keeping `test_app_is_created`:
