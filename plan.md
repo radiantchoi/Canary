@@ -45,8 +45,8 @@
 - [x] **T2.2 IMPL:** `connect` and `create_schema` as described in Interfaces. The SQL is the spec's, with `IF NOT EXISTS`.
 
 ### T3: Domain exception and its response
-- [ ] **T3.1 TEST:** In `tests/core/test_exceptions.py`: a `FastAPI()` app made in the test, with `register_exception_handlers(app)` and a route `GET /protected` that raises `InvalidTokenError`. `TestClient(app).get("/protected")` gives status `401`, JSON body `{"detail": "Invalid or missing token"}`, and header `WWW-Authenticate` equal to `Bearer`.
-- [ ] **T3.2 IMPL:** `InvalidTokenError` and `register_exception_handlers`.
+- [x] **T3.1 TEST:** In `tests/core/test_exceptions.py`: a `FastAPI()` app made in the test, with `register_exception_handlers(app)` and a route `GET /protected` that raises `InvalidTokenError`. `TestClient(app).get("/protected")` gives status `401`, JSON body `{"detail": "Invalid or missing token"}`, and header `WWW-Authenticate` equal to `Bearer`.
+- [x] **T3.2 IMPL:** `InvalidTokenError` and `register_exception_handlers`.
 
 ### T4: Token check
 - [ ] **T4.1 TEST:** In `tests/core/test_security.py`, with `expected_token="secret-token"`:
