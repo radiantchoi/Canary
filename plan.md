@@ -49,11 +49,11 @@
 - [x] **T2.2 IMPL:** The three optional fields.
 
 ### T3: Strict types
-- [ ] **T3.1 TEST:**
+- [x] **T3.1 TEST:**
   - `co2_ppm` as `"812"`, `812.0`, or `true`: rejected. The same for `rssi_dbm` (`"-58"`, `-58.0`, `true`), `uptime_s` (`"86400"`, `86400.0`, `true`), and `measured_at` (`"1796274300"`, `1796274300.0`, `true`).
   - `temperature_c` as `23` is accepted and gives `23.0`; as `"23.4"` or `true` it is rejected. The same for `humidity_percent` (`41` accepted, `"41.2"` and `true` rejected).
   - `device` as `123`: rejected.
-- [ ] **T3.2 IMPL:** Strict mode on `ReadingRequest`.
+- [x] **T3.2 IMPL:** Strict mode on `ReadingRequest`.
 
 ### T4: Response models
 - [ ] **T4.1 TEST:**

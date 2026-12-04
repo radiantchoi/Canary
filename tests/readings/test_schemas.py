@@ -117,3 +117,43 @@ def test_value_outside_allowed_values_is_rejected(name: str, value: object) -> N
     """A value just outside its allowed values is rejected."""
     with pytest.raises(ValidationError):
         ReadingRequest.model_validate(example_with(name, value))
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("co2_ppm", "812"),
+        ("co2_ppm", 812.0),
+        ("co2_ppm", True),
+        ("rssi_dbm", "-58"),
+        ("rssi_dbm", -58.0),
+        ("rssi_dbm", True),
+        ("uptime_s", "86400"),
+        ("uptime_s", 86400.0),
+        ("uptime_s", True),
+        ("measured_at", "1796274300"),
+        ("measured_at", 1796274300.0),
+        ("measured_at", True),
+        ("temperature_c", "23.4"),
+        ("temperature_c", True),
+        ("humidity_percent", "41.2"),
+        ("humidity_percent", True),
+        ("device", 123),
+    ],
+)
+def test_value_of_another_type_is_rejected(name: str, value: object) -> None:
+    """A request field accepts only its own JSON type, without conversion."""
+    with pytest.raises(ValidationError):
+        ReadingRequest.model_validate(example_with(name, value))
+
+
+@pytest.mark.parametrize(
+    ("name", "value"), [("temperature_c", 23), ("humidity_percent", 41)]
+)
+def test_integer_number_is_accepted_as_float(name: str, value: int) -> None:
+    """A number field accepts an integer and keeps it as a float."""
+    reading = ReadingRequest.model_validate(example_with(name, value))
+
+    kept = getattr(reading, name)
+    assert kept == float(value)
+    assert isinstance(kept, float)

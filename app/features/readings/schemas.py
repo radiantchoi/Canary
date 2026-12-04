@@ -3,7 +3,7 @@
 import time
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 type DeviceName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,32}$")]
 
@@ -13,6 +13,9 @@ MAX_SECONDS_AHEAD = 300
 
 class ReadingRequest(BaseModel):
     """The body of `POST /api/readings`: one reading sent by a device."""
+
+    # A device sends JSON: a value of the wrong type is an error, not to be converted.
+    model_config = ConfigDict(strict=True)
 
     device: DeviceName
     co2_ppm: int = Field(ge=0, le=40000)
