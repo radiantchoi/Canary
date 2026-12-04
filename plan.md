@@ -52,11 +52,11 @@
   - `living-room` `[1200]`, `bedroom` `[700, 900]`, `kitchen` `[850]`: `{"living-room": 1200, "bedroom": 700}`.
   - `latest_co2_outside_band(connection, 500, 2000)` on `living-room` `[2100, 1500, 450, 900]`: `{"living-room": 450}` (the thresholds come from the arguments).
 - [x] **T3.2 IMPL:** `latest_co2_outside_band`.
-- [ ] **T3.3 REFACTOR:** If `latest_readings` and `latest_co2_outside_band` repeat the same SQL for picking the latest row, share it inside the module.
+- [x] **T3.3 REFACTOR:** If `latest_readings` and `latest_co2_outside_band` repeat the same SQL for picking the latest row, share it inside the module.
 
 ## 4. Definition of Done
-- [ ] Readings can be stored, and each device's latest reading and the CO2 its verdict follows from can be read, each with one query.
-- [ ] The verify command passes
+- [x] Readings can be stored, and each device's latest reading and the CO2 its verdict follows from can be read, each with one query.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
