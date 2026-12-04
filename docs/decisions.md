@@ -3,6 +3,17 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 mypy runs with the Pydantic plugin
+- **Decision:** `[tool.mypy]` in `pyproject.toml` has `plugins = ["pydantic.mypy"]`, and the `type: ignore[call-arg]` comments on `Settings()` calls go.
+- **Reason:** Without the plugin, mypy reads `Settings()` as missing the required `token`, which comes from the environment, and every call needs a `type: ignore`. More calls come with the endpoints. The plugin ships with Pydantic, so no dependency changes.
+- **Alternatives:** Keeping a `type: ignore` on every call.
+- **Verified:** On 2026-12-05 with mypy 2.4.1 and Pydantic 2.14.4, a copy of `develop` (`b5803ae`) with the plugin on and every `type: ignore[call-arg]` removed passed `mypy --strict` with no issues in 25 source files.
+
+### 2026-12-05 The lifespan may block
+- **Decision:** The lifespan in `app/main.py` calls `connect` and `create_schema` directly, inside `async def`. General Rule 3 of `docs/stack/stack.md` names the lifespan as the one exception to the rule against blocking I/O inside `async def`.
+- **Reason:** Starlette requires the lifespan to be async, and it runs once, before any request is served, so blocking stalls nothing. The code stays plain.
+- **Alternatives:** Running the setup with `run_in_threadpool`, which adds code for no gain at startup.
+
 ### 2026-12-05 The body of a reading is validated with strict types
 - **Decision:** `ReadingRequest` validates in Pydantic's strict mode. An integer field accepts only a JSON integer, so `"812"`, `812.0`, and `true` are rejected with `422`. A number field accepts an integer or a float, but not a string or `true`. Query parameters are not strict, because they arrive as strings. Fields the spec does not name are ignored.
 - **Reason:** The devices and the simulation script send numbers as numbers, so nothing is lost, and `true` is never stored as 1 ppm.

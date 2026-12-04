@@ -228,6 +228,7 @@ Whoever plans the work (the head, when roles are used) maintains this list. Each
 | Request and response models with their allowed values | `feature/readings-schemas` |
 | Ventilation verdict, stale, and accuracy range from plain values | `feature/readings-verdict` |
 | The simulation script, `tools/simulate.py` | `feature/readings-simulation` |
-| Storing readings, the latest reading of each device, and the CO2 a verdict follows from (`repository.py`) | |
-| Averages per bucket (`aggregation.py`) | |
+| Storing readings, the latest reading of each device, and the CO2 a verdict follows from (`repository.py`) | `feature/readings-repository` |
+| Averages per bucket (`aggregation.py`) | `feature/readings-aggregation` |
+| mypy with the Pydantic plugin, without `type: ignore` | `feature/readings-mypy-plugin` |
 | The three endpoints: service, dependencies, router, and wiring in `app/main.py` | |
