@@ -62,12 +62,12 @@
 - [x] **T5.2 IMPL:** The lifespan and the handler registration in `app/main.py`, as described in Interfaces.
 
 ### T6: `.env.example`
-- [ ] **T6.1 CHANGE:** Create `.env.example` with exactly these two lines: `CANARY_TOKEN=` and `CANARY_DATABASE_PATH=canary.sqlite3`.
-- [ ] **T6.2 VERIFY:** `git check-ignore .env.example` prints nothing (the file is tracked), and `scripts/verify` passes.
+- [x] **T6.1 CHANGE:** Create `.env.example` with exactly these two lines: `CANARY_TOKEN=` and `CANARY_DATABASE_PATH=canary.sqlite3`.
+- [x] **T6.2 VERIFY:** `git check-ignore .env.example` prints nothing (the file is tracked), and `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] The server started with `CANARY_TOKEN` set creates the database file with the `readings` table; started without it, it does not start.
-- [ ] The verify command passes
+- [x] The server started with `CANARY_TOKEN` set creates the database file with the `readings` table; started without it, it does not start.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
