@@ -17,8 +17,8 @@
 ## 3. Todo List
 
 ### T1: Query endpoints
-- [ ] **T1.1 CHANGE:** Add `GET /api/devices` and `GET /api/devices/{device}/averages` to the spec, and record the decision.
-- [ ] **T1.2 VERIFY:** `scripts/verify` passes.
+- [x] **T1.1 CHANGE:** Add `GET /api/devices` and `GET /api/devices/{device}/averages` to the spec, and record the decision.
+- [x] **T1.2 VERIFY:** `scripts/verify` passes.
 
 ### T2: Readings that are old or outside the accuracy range
 - [ ] **T2.1 CHANGE:** Write how the application treats a device whose readings stopped, and a value outside the sensor's accuracy range.

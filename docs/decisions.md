@@ -3,6 +3,12 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 Query API of Readings
+- **Decision:** Two endpoints read the data. `GET /api/devices` returns each device's latest reading and its ventilation verdict. `GET /api/devices/{device}/averages` returns one device's readings averaged per bucket of time, with `from`, `to`, and `bucket_s` chosen by the caller and at most 500 buckets in a response. Neither needs a token. The verdict is computed when asked for and is not stored. A device name without readings gives an empty result, not an error. `docs/features/Readings.md` holds the details.
+- **Reason:** The dashboard is a static page in a browser, so a token in it would be readable in the page source; the server is reachable only inside the home network, and reading changes nothing. The length of a bucket depends on what a screen shows, and the limit of 500 protects the memory of the Pi. A computed verdict keeps the database at one table and stays right when a reading with an earlier `measured_at` is stored late. A device exists only as its readings, so there is nothing to check a name against.
+- **Alternatives:** A token on the read endpoints; ranges fixed by the server, such as the last 24 hours; a stored verdict per device; `404` for a device name without readings. Left out for now: stored readings without averaging, the lowest and highest value of a bucket, and deleting or renaming a device.
+- **Verified:** On 2026-12-05 on the Mac with SQLite 3.53.1, on a table of 2 devices with one reading a minute for 30 days (86,400 rows): the verdict from one query matched the rule followed reading by reading at all 1,440 sampled times; averaging 24 hours into 289 buckets took 0.4 ms, 7 days into 337 buckets 1.3 ms, and 30 days into 361 buckets 7.5 ms. Both queries use the index on `(device, measured_at)`. Not measured on the Pi.
+
 ### 2026-12-05 Wait up to 5 minutes for the verification of `develop`
 - **Decision:** After an integration, an agent waits up to 5 minutes for the automatic verification of `develop`. `AGENTS.md` holds the value.
 - **Reason:** The first run took 18 seconds. The margin covers a test suite that grows and a queue on the hosted runners.
