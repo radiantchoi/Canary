@@ -1,6 +1,8 @@
 """Tests of the simulation script."""
 
-from tools.simulate import compute_reading
+from itertools import pairwise
+
+from tools.simulate import backfill_times, compute_reading
 
 WEEK_START = 1796188800
 DAY = 86400
@@ -83,3 +85,25 @@ def test_seed_and_device_change_the_readings() -> None:
         != compute_reading(0, "bedroom", at)["co2_ppm"]
         for at in first_day
     )
+
+
+def test_backfill_times_cover_the_days_up_to_now() -> None:
+    """Backfill starts the given days ago and steps by the interval up to now."""
+    times = backfill_times(1796275200, 1, 3600)
+    assert len(times) == 25
+    assert times[0] == 1796188800
+    assert times[-1] == 1796275200
+    assert all(later - earlier == 3600 for earlier, later in pairwise(times))
+
+
+def test_backfill_times_stop_before_now_when_the_interval_does_not_divide() -> None:
+    """The last time is the last one that is not after now."""
+    times = backfill_times(1796275200, 1, 7000)
+    assert len(times) == 13
+    assert times[0] == 1796188800
+    assert times[-1] == 1796272800
+
+
+def test_backfill_times_of_a_week_every_minute() -> None:
+    """A week every minute has one time per minute, plus now."""
+    assert len(backfill_times(1796275200, 7, 60)) == 7 * 1440 + 1

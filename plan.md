@@ -37,11 +37,11 @@
 - [x] **T1.2 IMPL:** `SimulatedReading` and `compute_reading`.
 
 ### T2: Backfill times
-- [ ] **T2.1 TEST:**
+- [x] **T2.1 TEST:**
   - `backfill_times(1796275200, 1, 3600)` has 25 items, first `1796188800`, last `1796275200`, each 3600 after the one before.
   - `backfill_times(1796275200, 1, 7000)` has 13 items, first `1796188800`, last `1796272800`.
   - `backfill_times(1796275200, 7, 60)` has `7 * 1440 + 1` items.
-- [ ] **T2.2 IMPL:** `backfill_times`.
+- [x] **T2.2 IMPL:** `backfill_times`.
 
 ### T3: Sending one reading
 - [ ] **T3.1 TEST:** A `http.server.HTTPServer` on `127.0.0.1` port `0`, in a thread, records each request and answers with a status and body the test sets.

@@ -61,3 +61,17 @@ def compute_reading(seed: int, device: str, at: int) -> SimulatedReading:
         "rssi_dbm": round(-60 + 8 * wave(at, 3 * 3600, offset // 13)),
         "uptime_s": max(0, at - BOOT_TIME),
     }
+
+
+def backfill_times(now: int, days: int, interval: int) -> list[int]:
+    """Lists the times to fill, oldest first.
+
+    Args:
+        now: The current time, in unix seconds.
+        days: How many days back to start.
+        interval: Seconds between two times.
+
+    Returns:
+        Every `interval` seconds from `days` days before `now`, up to `now`.
+    """
+    return list(range(now - days * DAY_S, now + 1, interval))
