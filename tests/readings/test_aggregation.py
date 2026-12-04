@@ -91,3 +91,51 @@ def test_a_range_without_readings_gives_no_points(
 ) -> None:
     """A range after every reading gives an empty list."""
     assert average_per_bucket(the_set, "living-room", T + 900, T + 1800, 300) == []
+
+
+def test_points_are_in_order_of_start_without_empty_buckets(
+    connection: sqlite3.Connection,
+) -> None:
+    """Points follow `start` whatever the order of storing, and skip empty buckets."""
+    store(connection, "living-room", T + 900, (1000, 24.0, 50.0))
+    store(connection, "living-room", T, (800, 20.0, 40.0))
+
+    points = average_per_bucket(connection, "living-room", T, T + 1200, 300)
+
+    assert [point.start for point in points] == [T, T + 900]
+
+
+def test_averages_are_not_rounded(connection: sqlite3.Connection) -> None:
+    """The average of integers keeps its fraction."""
+    for offset, co2_ppm in [(0, 801), (10, 802), (20, 802)]:
+        store(connection, "living-room", T + offset, (co2_ppm, 20.0, 40.0))
+
+    points = average_per_bucket(connection, "living-room", T, T + 300, 300)
+
+    assert len(points) == 1
+    assert points[0].co2_ppm_avg == pytest.approx(2405 / 3)
+    assert points[0].count == 3
+
+
+def test_a_bucket_ends_before_the_next_one_starts(
+    connection: sqlite3.Connection,
+) -> None:
+    """With buckets of 60 seconds, `T + 59` is in the first and `T + 60` in the next."""
+    for offset in [0, 59, 60]:
+        store(connection, "living-room", T + offset, (800, 20.0, 40.0))
+
+    points = average_per_bucket(connection, "living-room", T, T + 120, 60)
+
+    assert [(point.start, point.count) for point in points] == [(T, 2), (T + 60, 1)]
+
+
+def test_buckets_are_aligned_to_bucket_s_not_to_from(
+    connection: sqlite3.Connection,
+) -> None:
+    """A `from_` that is not a multiple of `bucket_s` does not move the buckets."""
+    store(connection, "living-room", T + 100, (800, 20.0, 40.0))
+    store(connection, "living-room", T + 200, (800, 20.0, 40.0))
+
+    points = average_per_bucket(connection, "living-room", T + 150, T + 600, 300)
+
+    assert [(point.start, point.count) for point in points] == [(T, 1)]

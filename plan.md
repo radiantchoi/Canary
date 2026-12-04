@@ -29,15 +29,15 @@
 - [x] **T1.2 IMPL:** `average_per_bucket`.
 
 ### T2: Order, gaps, and precision
-- [ ] **T2.1 TEST:**
+- [x] **T2.1 TEST:**
   - `living-room` stored at `T + 900` (1000, 24.0, 50.0), then at `T` (800, 20.0, 40.0): with `from_ = T`, `to = T + 1200`, `bucket_s = 300`, the starts are `[T, T + 900]` in this order (no points for `T + 300` and `T + 600`).
   - `living-room` stored at `T`, `T + 10`, `T + 20` with `co2_ppm` 801, 802, 802 (temperature 20.0, humidity 40.0): one point with `co2_ppm_avg == pytest.approx(2405 / 3)` and `count == 3`.
   - `bucket_s = 60`, `living-room` stored at `T`, `T + 59`, `T + 60`: the starts are `[T, T + 60]` with counts `[2, 1]`.
   - `from_` not a multiple of `bucket_s`: `living-room` at `T + 100` and `T + 200`, `from_ = T + 150`, `to = T + 600`, `bucket_s = 300`: one point, `start == T`, `count == 1`.
-- [ ] **T2.2 IMPL:** Whatever T2.1 still needs; if it passes at once, check this item off with T2.1 and say so in the commit message.
+- [x] **T2.2 IMPL:** Whatever T2.1 still needs; if it passes at once, check this item off with T2.1 and say so in the commit message.
 
 ## 4. Definition of Done
-- [ ] One device's readings in a range can be averaged per bucket with one query.
+- [x] One device's readings in a range can be averaged per bucket with one query.
 - [ ] The verify command passes
 
 ## 5. Blocked
