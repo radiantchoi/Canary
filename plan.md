@@ -32,13 +32,13 @@
 - [x] **T1.2 IMPL:** `insert_reading`.
 
 ### T2: Latest reading of each device
-- [ ] **T2.1 TEST:**
+- [x] **T2.1 TEST:**
   - Empty table: `latest_readings` is `[]`.
   - Stored `reading("living-room", 700, T)`, `reading("living-room", 812, T + 300)`, `reading("bedroom", 900, T + 200)`: the result is `[reading("bedroom", 900, T + 200), reading("living-room", 812, T + 300)]`, equal as `Reading` objects.
   - Stored `reading("living-room", 812, T + 300)` then `reading("living-room", 700, T)` (an earlier one stored late): the result is `[reading("living-room", 812, T + 300)]`.
   - Stored `reading("living-room", 812, T)` then `reading("living-room", 900, T)` (same `measured_at`): the result is `[reading("living-room", 900, T)]`.
   - Stored the full reading of T1's first scenario: the result is `[that reading]`, with `rssi_dbm == -58` and `uptime_s == 86400`; stored `reading("bedroom", 700, T)` alone: its `rssi_dbm` and `uptime_s` are `None`.
-- [ ] **T2.2 IMPL:** `latest_readings`.
+- [x] **T2.2 IMPL:** `latest_readings`.
 
 ### T3: The CO2 a verdict follows from
 - [ ] **T3.1 TEST:** Readings of one device are stored at `T`, `T + 60`, `T + 120`, ... in the order of the list, unless the scenario says otherwise.

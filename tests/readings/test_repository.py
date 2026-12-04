@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.core.database import connect, create_schema
-from app.features.readings.repository import insert_reading
+from app.features.readings.repository import insert_reading, latest_readings
 from app.features.readings.schemas import Reading
 
 T = 1796274000
@@ -84,3 +84,70 @@ def test_insert_is_committed(tmp_path: Path) -> None:
     assert reader.execute("SELECT COUNT(*) FROM readings").fetchone()[0] == 1
     reader.close()
     writer.close()
+
+
+def test_latest_readings_of_empty_table(connection: sqlite3.Connection) -> None:
+    """With no readings, there is no latest reading."""
+    assert latest_readings(connection) == []
+
+
+def test_latest_readings_gives_each_device_in_order(
+    connection: sqlite3.Connection,
+) -> None:
+    """Each device gives its latest reading, in order of device."""
+    store(
+        connection,
+        reading("living-room", 700, T),
+        reading("living-room", 812, T + 300),
+        reading("bedroom", 900, T + 200),
+    )
+
+    assert latest_readings(connection) == [
+        reading("bedroom", 900, T + 200),
+        reading("living-room", 812, T + 300),
+    ]
+
+
+def test_latest_readings_follows_measured_at(connection: sqlite3.Connection) -> None:
+    """An earlier reading stored late is not the latest."""
+    store(
+        connection,
+        reading("living-room", 812, T + 300),
+        reading("living-room", 700, T),
+    )
+
+    assert latest_readings(connection) == [reading("living-room", 812, T + 300)]
+
+
+def test_latest_readings_breaks_ties_by_storing_order(
+    connection: sqlite3.Connection,
+) -> None:
+    """Of readings with the same `measured_at`, the one stored last is the latest."""
+    store(
+        connection,
+        reading("living-room", 812, T),
+        reading("living-room", 900, T),
+    )
+
+    assert latest_readings(connection) == [reading("living-room", 900, T)]
+
+
+def test_latest_readings_keeps_the_extras(connection: sqlite3.Connection) -> None:
+    """The latest reading carries `rssi_dbm` and `uptime_s`."""
+    store(connection, FULL_READING)
+
+    [latest] = latest_readings(connection)
+
+    assert latest == FULL_READING
+    assert latest.rssi_dbm == -58
+    assert latest.uptime_s == 86400
+
+
+def test_latest_readings_without_extras(connection: sqlite3.Connection) -> None:
+    """A reading stored without extras gives `None` for them."""
+    store(connection, reading("bedroom", 700, T))
+
+    [latest] = latest_readings(connection)
+
+    assert latest.rssi_dbm is None
+    assert latest.uptime_s is None
