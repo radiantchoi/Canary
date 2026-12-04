@@ -33,6 +33,7 @@ Canary/                               # Repository root
 │   └── main.py                       # Entry point (app init, router inclusion)
 │
 ├── tests/                            # Test suite, mirroring the features: test_*.py for pytest, *.test.js for Node
+│   ├── core/
 │   ├── readings/
 │   ├── dashboard/
 │   └── tools/
