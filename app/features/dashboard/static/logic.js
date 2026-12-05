@@ -37,3 +37,20 @@ export function rangeParams(range, now) {
   if (!r) throw new Error(`unknown range: ${range}`);
   return { from: now - r.span_s, to: now, bucket_s: r.bucket_s };
 }
+
+// The arrays uPlot draws for [from, to): one start per epoch-aligned bucket
+// that intersects the half-open range, then the three value series in time,
+// CO2, temperature and humidity order, with null where a bucket has no Point,
+// which breaks the line. Averages pass through as they are.
+export function graphData(from, to, bucketS, points) {
+  const firstStart = Math.floor(from / bucketS) * bucketS;
+  const starts = [];
+  for (let s = firstStart; s < to; s += bucketS) starts.push(s);
+  const byStart = new Map(points.map((p) => [p.start, p]));
+  const series = (field) =>
+    starts.map((s) => {
+      const p = byStart.get(s);
+      return p ? p[field] : null;
+    });
+  return [starts, series('co2_ppm_avg'), series('temperature_c_avg'), series('humidity_percent_avg')];
+}
