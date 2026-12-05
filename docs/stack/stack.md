@@ -33,6 +33,7 @@ Canary/                               # Repository root
 │   └── main.py                       # Entry point (app init, router inclusion)
 │
 ├── tests/                            # Test suite, mirroring the features: test_*.py for pytest, *.test.js for Node
+│   ├── core/
 │   ├── readings/
 │   ├── dashboard/
 │   └── tools/
@@ -78,7 +79,7 @@ Use these exact commands. Do not guess alternatives.
 
 **3. FastAPI Architecture**
 - **Dependency injection:** Provide the database connection, the token check, and services through dependencies. Do not create connections or clients at module level.
-- **Sync endpoints:** `sqlite3` blocks, so an endpoint that touches the database is a plain `def`; FastAPI runs it in a thread pool. Never call blocking I/O inside `async def`, because it stalls the whole event loop.
+- **Sync endpoints:** `sqlite3` blocks, so an endpoint that touches the database is a plain `def`; FastAPI runs it in a thread pool. Never call blocking I/O inside `async def`, because it stalls the whole event loop. The one exception is the lifespan, which Starlette requires to be async: it may block, because it runs before any request is served.
 - **Error handling:** Raise domain exceptions defined in `core/exceptions.py`, and convert them to HTTP responses with registered exception handlers. Do not return error dictionaries from endpoints.
 
 **4. Database**

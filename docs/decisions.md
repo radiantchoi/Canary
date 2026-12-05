@@ -3,6 +3,47 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-05 A plan's test uses only what is already built
+- **Decision:** A TEST item of a plan checks only what its own IMPL item or an earlier item builds. In `feature/readings-endpoints`, the check that a rejected reading is not stored stays where the hand moved it, with T3.1, as `test_a_rejected_reading_is_not_stored`.
+- **Reason:** T2.1 asked for `GET /api/devices`, which only T3.2 builds, so the plan could not be followed as written. The check is in place, and the rule keeps later plans followable as written.
+- **Alternatives:** Accepting the move with no rule; treating it as a step at which a hand should stop as Blocked.
+
+### 2026-12-05 The simulation script works against the real server
+- **Decision:** `tools/simulate.py` is the way to fill a running server with readings; no change to the script or the server is needed.
+- **Reason:** Run against the server of `develop`, `backfill` and `live` stored every reading they sent, and the query endpoints answered from them.
+- **Verified:** On 2026-12-05 on the Mac, on `develop` `ffe17aa`, with `uv run uvicorn app.main:app --port 8765` and a new database: `backfill --days 1` sent 1,441 readings per device in 3 seconds and exited 0; `live --interval 30`, stopped by `timeout` after 75 seconds, added 3 per device. The table then held 1,444 rows for each of `living-room` and `bedroom`, every one with `measured_at`. `GET /api/devices` gave both devices, not stale; `GET /api/devices/living-room/averages` over the last 24 hours with `bucket_s=300` gave 289 points. Every request was answered with `201` or `200`.
+
+### 2026-12-05 A plan names no function with more than five parameters
+- **Decision:** The helper `store(connection, device, measured_at, (co2_ppm, temperature_c, humidity_percent))` in `tests/readings/test_aggregation.py` stays as the hand wrote it. A plan does not name a function, test helpers included, with more than five parameters, Ruff's `max-args`.
+- **Reason:** The plan gave the helper six parameters, which `PLR0913` rejects, so it could not be followed as written. The tuple reads clearly and keeps the lint rule.
+- **Alternatives:** Storing the test rows through `insert_reading`, which ties the tests of aggregation to the repository.
+
+### 2026-12-05 mypy runs with the Pydantic plugin
+- **Decision:** `[tool.mypy]` in `pyproject.toml` has `plugins = ["pydantic.mypy"]`, and the `type: ignore[call-arg]` comments on `Settings()` calls go.
+- **Reason:** Without the plugin, mypy reads `Settings()` as missing the required `token`, which comes from the environment, and every call needs a `type: ignore`. More calls come with the endpoints. The plugin ships with Pydantic, so no dependency changes.
+- **Alternatives:** Keeping a `type: ignore` on every call.
+- **Verified:** On 2026-12-05 with mypy 2.4.1 and Pydantic 2.14.4, a copy of `develop` (`b5803ae`) with the plugin on and every `type: ignore[call-arg]` removed passed `mypy --strict` with no issues in 25 source files.
+
+### 2026-12-05 The lifespan may block
+- **Decision:** The lifespan in `app/main.py` calls `connect` and `create_schema` directly, inside `async def`. General Rule 3 of `docs/stack/stack.md` names the lifespan as the one exception to the rule against blocking I/O inside `async def`.
+- **Reason:** Starlette requires the lifespan to be async, and it runs once, before any request is served, so blocking stalls nothing. The code stays plain.
+- **Alternatives:** Running the setup with `run_in_threadpool`, which adds code for no gain at startup.
+
+### 2026-12-05 The body of a reading is validated with strict types
+- **Decision:** `ReadingRequest` validates in Pydantic's strict mode. An integer field accepts only a JSON integer, so `"812"`, `812.0`, and `true` are rejected with `422`. A number field accepts an integer or a float, but not a string or `true`. Query parameters are not strict, because they arrive as strings. Fields the spec does not name are ignored.
+- **Reason:** The devices and the simulation script send numbers as numbers, so nothing is lost, and `true` is never stored as 1 ppm.
+- **Alternatives:** Pydantic's default lax mode, which turns `"812"` and `812.0` into 812 and `true` into 1.
+- **Verified:** On 2026-12-05 with Pydantic 2.14.4: in lax mode `"812"`, `812.0`, and `true` were accepted for an `int` field; in strict mode all three were rejected, and `23` was accepted for a `float` field as `23.0`.
+
+### 2026-12-05 `verdict.py` judges stale and the accuracy range too
+- **Decision:** `app/features/readings/verdict.py` holds every judgment of a device's state, as pure functions on plain values: the ventilation verdict, `stale`, and `outside_accuracy_range`, with their thresholds. It imports nothing from the project.
+- **Reason:** `service.py` stays a flow that joins the parts, and the judgments are tested without a database or schemas.
+- **Alternatives:** `stale` and `outside_accuracy_range` in `service.py`.
+
+### 2026-12-05 Tests of `app/core/` go in `tests/core/`
+- **Decision:** `tests/` gets a `core/` folder for the tests of `app/core/`, next to `readings/`, `dashboard/`, and `tools/`.
+- **Reason:** The tests mirror the code, and `app/core/` is shared by every feature, so its tests belong to none of them.
+
 ### 2026-12-05 The simulation script: backfill and live
 - **Decision:** `tools/simulate.py` belongs to the Readings spec. `backfill --days N` fills the past with readings that carry `measured_at`; `live` sends one reading for each device every interval until stopped. Both take `--url`, `--device`, `--interval`, and `--seed`, and read the token from `CANARY_TOKEN`. A reading is computed from the seed, the device, and the time alone; its CO2 crosses 800 and 1000 both ways within a day. The script sends with the standard library.
 - **Reason:** A graph needs days of data at once, and the cards need readings that keep coming. A CO2 that crosses both thresholds lets the verdict be seen changing. Readings that depend only on their inputs can be tested, and no dependency is added for a tool.
