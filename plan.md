@@ -24,6 +24,6 @@ For each TEST, run the focused Node test and confirm the expected failure before
 
 ## 4. Definition of Done
 - [x] The four computations pass `node --test tests/dashboard/logic.test.js`.
-- [ ] `scripts/verify` passes.
+- [x] `scripts/verify` passes.
 
 ## 5. Blocked
