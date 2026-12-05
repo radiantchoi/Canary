@@ -86,4 +86,6 @@ Whoever plans the work (the head, when roles are used) maintains this list. Each
 
 | Unit | Branch |
 |---|---|
-| [What the unit delivers] | `feature/[unit-of-work]` |
+| Status and time labels, range parameters, and graph data with gaps | `feature/dashboard-logic` |
+| Local uPlot 1.6.32 script, stylesheet, and license | `feature/dashboard-uplot` |
+| Serve the dashboard and connect cards, graphs, selection, refresh, and request feedback to the Readings API | |
