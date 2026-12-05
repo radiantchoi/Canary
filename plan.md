@@ -13,7 +13,7 @@
 
 ## 3. Todo List
 - [x] T1.1 CHANGE: Extract dist/uPlot.iife.min.js, dist/uPlot.min.css and LICENSE from the uplot@1.6.32 npm tarball into the vendor directory under their original basenames. Keep the library addition in its own commit.
-- [ ] T1.2 VERIFY: Compare each destination byte-for-byte against its corresponding tarball member. All three comparisons must match.
+- [x] T1.2 VERIFY: Compare each destination byte-for-byte against its corresponding tarball member. All three comparisons must match.
 
 ## 4. Definition of Done
 - [ ] The pinned script, stylesheet and license are present and verified.
