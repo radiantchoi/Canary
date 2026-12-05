@@ -17,8 +17,8 @@ For each TEST, run the focused Node test and confirm the expected failure before
 - [x] T1.2 IMPL: Return the status text from the flags.
 - [x] T2.1 TEST: Use a measured time constructed as local Jan 2, 2026 at 03:04. For elapsed seconds 0, 59, 60, 3599, 3600, 86399 and 86400 expect 방금, 방금, 1분 전, 59분 전, 1시간 전, 23시간 전 and 1월 2일 03:04 respectively.
 - [x] T2.2 IMPL: Format elapsed time and older local date labels.
-- [ ] T3.1 TEST: At Unix second 3000001, select 24시간, 7일 and 30일. Expect to=3000001 in each case and (from,bucket_s) of (2913601,300), (2395201,1800) and (408001,7200).
-- [ ] T3.2 IMPL: Build request parameters for each range.
+- [x] T3.1 TEST: At Unix second 3000001, select 24시간, 7일 and 30일. Expect to=3000001 in each case and (from,bucket_s) of (2913601,300), (2395201,1800) and (408001,7200).
+- [x] T3.2 IMPL: Build request parameters for each range.
 - [ ] T4.1 TEST: For [65,250) and bucket_s=60, give Points at 60 and 180 with average triples (812.4,23.4,41.2) and (0,-1.5,0). Expect starts [60,120,180,240] and series [812.4,null,0,null], [23.4,null,-1.5,null], [41.2,null,0,null]. For [60,180) with no Points expect starts [60,120] and three [null,null] series.
 - [ ] T4.2 IMPL: Emit every epoch-aligned bucket intersecting the half-open range, preserving Unix seconds and average precision.
 

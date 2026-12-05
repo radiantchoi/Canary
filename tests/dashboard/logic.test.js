@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { measuredAtText, statusText } from '../../app/features/dashboard/static/logic.js';
+import { measuredAtText, rangeParams, statusText } from '../../app/features/dashboard/static/logic.js';
 
 test('statusText: stale shows 데이터 끊김 whatever the verdict', () => {
   assert.equal(statusText({ stale: true, ventilation_needed: true }), '데이터 끊김');
@@ -27,4 +27,10 @@ test('measuredAtText: elapsed time and older local date labels', () => {
   for (const [elapsed, expected] of cases) {
     assert.equal(measuredAtText(measured, measured + elapsed), expected);
   }
+});
+
+test('rangeParams: from, to and bucket_s of each range at a given time', () => {
+  assert.deepEqual(rangeParams('24시간', 3000001), { from: 2913601, to: 3000001, bucket_s: 300 });
+  assert.deepEqual(rangeParams('7일', 3000001), { from: 2395201, to: 3000001, bucket_s: 1800 });
+  assert.deepEqual(rangeParams('30일', 3000001), { from: 408001, to: 3000001, bucket_s: 7200 });
 });

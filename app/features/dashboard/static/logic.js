@@ -22,3 +22,18 @@ export function measuredAtText(measuredAt, now) {
   const mm = String(d.getMinutes()).padStart(2, '0');
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${hh}:${mm}`;
 }
+
+// The Ranges of the graphs: how far back each reaches and the bucket it asks
+// for, keyed by the label of its button.
+const RANGES = {
+  '24시간': { span_s: 86400, bucket_s: 300 },
+  '7일': { span_s: 604800, bucket_s: 1800 },
+  '30일': { span_s: 2592000, bucket_s: 7200 },
+};
+
+// The query parameters of one Range at the browser's time in unix seconds.
+export function rangeParams(range, now) {
+  const r = RANGES[range];
+  if (!r) throw new Error(`unknown range: ${range}`);
+  return { from: now - r.span_s, to: now, bucket_s: r.bucket_s };
+}
