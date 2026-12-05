@@ -16,7 +16,7 @@
 - [x] T1.2 VERIFY: Compare each destination byte-for-byte against its corresponding tarball member. All three comparisons must match.
 
 ## 4. Definition of Done
-- [ ] The pinned script, stylesheet and license are present and verified.
-- [ ] `scripts/verify` passes.
+- [x] The pinned script, stylesheet and license are present and verified.
+- [x] `scripts/verify` passes.
 
 ## 5. Blocked
