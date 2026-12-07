@@ -1,16 +1,16 @@
 # Roles
 This file applies only to an agent that was started with a role: **head** or **hand**. The role is given in the first lines of the start message (see "Starting"). If you were started without a role, ignore this file; `docs/workflow.md` applies to you as it is.
 
-A role is not tied to a tool or a model. Which hands exist, and how many run at once, is decided outside the repository.
+A role is not tied to a tool or a model. Which hands exist, and how many run at once, is decided outside the repository. How a head starts a hand, sends it a message, learns that it ended, removes its worktree, and schedules the next head depends on the tool that runs the agents: it is in the `orchestration/` folder.
 
-Each run of an agent has its own worktree, which is removed when the run ends: only what is committed survives. Feature branches are never pushed, because only the integration command sends work to the remote.
+Each hand works in its own worktree of its unit's branch, which stays until the unit is integrated. A head works in the worktree kept for heads, never in a hand's: it reads a branch with git (`git show <branch>:plan.md`, `git diff origin/develop...<branch>`) and acts on it by name. Feature branches are never pushed, because only the integration command sends work to the remote.
 
 Like `docs/workflow.md`, this file is shared by every project and is replaced as a whole when the template changes. Do not edit it in a project.
 
 ## Who Does What
-- **Human:** designs and decides, and releases: opens and merges the pull request from `develop` to `main`.
-- **Head:** runs one task per start: `plan` (with the human), `unblock`, or `wrap` (see "Head Tasks"). Does not implement.
-- **Hand:** implements one unit of work on its feature branch, exactly as its `plan.md` says, and integrates it into `develop` itself. The tests are its review: the work is done when the verify command, the integration command, and the automatic verification of `develop` pass.
+- **Human:** designs and decides, talks only with the head, and releases: opens, reviews, and merges the pull request from `develop` to `main`.
+- **Head:** judges. One head lives for one round: it plans the round's units, starts a hand on each, reviews each result, integrates what it approves, handles what stopped, and records (see "A Round"). Dividing a spec into units is another head's task (see "Splitting a Spec"). A head runs the commands that carry out its judgment, and does not implement.
+- **Hand:** implements one unit of work on its feature branch, exactly as its `plan.md` says, through Phase 3 of `docs/workflow.md`, and stops. It does not integrate: Phase 4 is the head's.
 
 ## Starting
 The start message begins with these lines:
@@ -20,9 +20,20 @@ Branch: feature/<unit>
 ```
 ```text
 Role: head
-Task: plan docs/features/<Feature>.md | unblock feature/<unit> | wrap docs/features/<Feature>.md
+Task: split docs/features/<Feature>.md | round docs/features/<Feature>.md
+Mode: overnight
 ```
-A hand whose checked-out branch is not the one named stops without changing anything.
+The `Mode:` line is left out for the normal mode (see "Modes"). A hand whose checked-out branch is not the one named stops without changing anything.
+
+## Modes
+The mode decides who answers a head's question. Nothing else differs.
+- **Normal:** the head asks the human and waits. The human reviews each step of the plan.
+- **Overnight:** the head decides as it would have recommended, and goes on toward the spec's goal as far as it can be implemented. It never waits for an answer.
+  - It records each such decision under `## Provisional` in `docs/decisions.md`.
+  - What the documents leave to the human is not decided this way: a change to the architecture, to a feature spec, to an entry under `## Entries`, or to a lint rule, and every visual check. It goes to `docs/surprise.md`, and the work that needs it waits.
+  - The record documents are its report; it leaves no other.
+
+Below, "a question for the human" means: ask in normal mode, decide or record as above in overnight mode.
 
 ## Who Writes What
 | What | Who |
@@ -36,19 +47,66 @@ A hand whose checked-out branch is not the one named stops without changing anyt
 
 A hand writes only code, tests, its own `plan.md`, and its commit messages. Where `docs/workflow.md` has the agent ask the human, add an entry to a record document, or mention something in its report:
 - a hand follows "When a Hand Is Blocked" if it cannot continue;
-- otherwise a hand continues and leaves a note for the head: a commit message ending in a blank line and then `Head-Note: <one line>`. One point per line, only what the head must act on: a point it continued past, an update `README.md` or a feature spec needs. No one reads a hand's final message;
-- a head adds the entry to the record document.
+- otherwise a hand continues and leaves a note for the head: a commit message ending in a blank line and then `Head-Note: <one line>`. One point per line, only what the head must act on: a point it continued past, an update `README.md` or a feature spec needs;
+- a head treats it as a question for the human, or adds the entry to the record document.
 
-A hand checks off a `plan.md` item in the commit that completes it. A run may end at any point, and a new hand resumes from the branch.
+What the head writes outside a `plan.md` goes on a record branch, never on a hand's branch. A head starts by bringing its worktree to the latest remote `develop` (`git fetch origin`, `git switch --detach origin/develop`) and creating that branch with `scripts/integrate --new-branch head/<task>-<target>-<YYYYMMDD-HHMM>`, where `<target>` is the spec's file name without `.md`, for example `head/round-Login-20261207-1530`. It switches its worktree to it, commits there, and integrates it before it ends. A branch name is never reused.
 
-## Head Tasks
-- **`plan <spec>`:** runs with the human. Propose one round of units: units that do not depend on each other; a unit that depends on another goes to a later round. Draft a `plan.md` for each in a file outside the worktree, with every test scenario concrete. Commit nothing until the human agrees. Then create each branch with `scripts/integrate --new-branch feature/<unit> <plan file>`, and record the units in the spec's Units of Work (leave Branch empty for a later round's unit). For a later round, propose the units from `develop`, the Units of Work, and the record documents.
-- **`unblock <branch>`:** runs alone, in a worktree of that branch. Follow "When a Branch Has Stopped".
-- **`wrap <spec>`:** runs alone, once every branch of the round is integrated. For each branch, collect its notes with `git log --format='%(trailers:key=Head-Note,valueonly)' <merge>^1..<merge>^2`, for each of its `Merge <branch> into develop` commits `<merge>` on the remote `develop`. Move them to the record documents and `README.md`, propose spec updates in `docs/surprise.md`, and add there the `(human)` items of `<merge>^2:plan.md` for the newest merge (see "Visual Checks"). Do not plan the next round. With nothing to record, commit `docs: wrap <spec>, nothing to record` with `--allow-empty`, so the task leaves a trace.
+On a hand's branch the head changes only `plan.md`, from its own worktree: `git show <branch>:plan.md > <file>`, change the file, then `scripts/integrate --plan <branch> <file>`.
 
-A task that runs alone never waits for an answer: what needs the human goes to `docs/surprise.md`, and the task ends.
+## Splitting a Spec
+`split <spec>` is one head's whole task. Divide the spec into units of work and record them in its Units of Work: one row per unit, numbered in the order to build them, with After naming the units that must be integrated first. Leave Branch empty. Do not plan a unit or start a hand. Integrate the record branch, then end as "Ending" says.
 
-What the head writes outside a `plan.md` (the record documents, the Units of Work list, and `README.md`) goes on a record branch, never on a hand's branch. Each task that writes it creates its own record branch with `scripts/integrate --new-branch head/<task>-<target>-<YYYYMMDD-HHMM>`, where `<target>` is the unit (`feature/login-form` → `login-form`) or the spec's file name without `.md`, for example `head/unblock-login-form-20261202-1530`. It switches its worktree to it, commits, and integrates it before it ends. A branch name is never reused. On a hand's branch the head changes only `plan.md`, and the code of a conflict it resolves.
+## A Round
+`round <spec>` is one head's whole life. It does not go on to a second round.
+1. **Plan:** take the units that are not integrated and whose After units all are. Write a `plan.md` for each in a file outside the worktree, with every test scenario concrete. The units and the scenarios are a question for the human: in normal mode, commit nothing until the human agrees. Create each branch with `scripts/integrate --new-branch feature/<unit> <plan file>` and record it in the Units of Work. A unit that already has a branch keeps it: correct its `plan.md` if an answer from the human changes it.
+   - When the human changed a decision or does not want a change that was made, plan units that apply it: start from the entry's Context, and find what it affected in the git history.
+2. **Hands:** start a hand on each branch. A branch that already has a hand's worktree keeps that hand: send it back instead of starting another. Hands run at once where their units do not overlap; one after another also works.
+3. **When a hand ends,** read its branch. Do not go by its last message.
+   - Every item but the `(human)` ones is checked, and Blocked is empty: see "Review".
+   - Blocked has an entry: see "When a Branch Has Stopped".
+   - Neither: send the hand back once with no change. If it ends so again, add an entry to `docs/surprise.md` with its last message, and leave the branch.
+4. **Wrap,** when every branch of the round is integrated or left for the human. For each integrated branch, collect its notes with `git log --format='%(trailers:key=Head-Note,valueonly)' <merge>^1..<merge>^2`, for each of its `Merge <branch> into develop` commits `<merge>` on the remote `develop`. Move them to the record documents and `README.md`, propose spec updates in `docs/surprise.md`, and add there the `(human)` items of `<merge>^2:plan.md` for the newest merge (see "Visual Checks"). Integrate the record branch.
+5. **End:** see "Ending".
+
+## Review
+Review a unit when its hand ends, before it is integrated, and only that unit. Read in this order: the feature spec, the branch's `plan.md`, `git diff origin/develop...<branch>`. Check that:
+- every item of the plan is implemented;
+- nothing outside the plan changed;
+- the tests are the plan's scenarios, none weakened or missing;
+- no lint rule is relaxed, and no comment silences one;
+- no dependency was added that Libraries does not list;
+- the directory structure and the design patterns are unchanged.
+
+Do not run the tests again: the integration command runs them. Do not judge code style: the linter decides it.
+- **Approve:** run `scripts/integrate <branch>`. Integrating is the approval: nothing unapproved reaches `develop`. Then see "After Integrating".
+- **Reject:** add the items to fix to the branch's `plan.md`, and send the hand back.
+
+A unit that failed 3 times in a row is not sent back again: add an entry to `docs/surprise.md`, and leave the branch.
+
+## After Integrating
+- **The command reports a conflict:** if the intent of both changes is clear, add an item to the plan that says how to resolve it, with the hand merging the latest remote `develop` into its branch, and send the hand back. Otherwise it is a question for the human.
+  - If an integration of the branch was reverted before (`develop` has a `Revert "Merge <branch> into develop"` commit), do neither: merging `develop` into such a branch undoes the unit's own changes there. Add an entry to `docs/surprise.md`, and leave the branch.
+- **The command reports a failed verification:** add the failure to the plan as an item to fix, and send the hand back.
+- **The command fails for any other reason:** add an entry to `docs/surprise.md`, and leave the branch.
+- **The command succeeds:** wait for the automatic verification of `develop` and read its result, as Phase 4 of `docs/workflow.md` says.
+  - It passes: remove the hand's worktree.
+  - The failure is in what the unit touches: undo the integration with `scripts/integrate --revert <branch>`, add the failure to the plan, and send the hand back.
+  - Otherwise, or if the result does not arrive in time: do not undo it. Add an entry to `docs/surprise.md`.
+
+## Ending
+A head's last act is to start the next head, unless one of these holds:
+- every unit of the spec is integrated;
+- only what needs the human is left;
+- the same unit failed 3 times in a row;
+- a limit of time or usage is reached.
+
+The next head must not depend on this one. Schedule it to start once, with the start lines `Role: head`, `Task: round <spec>`, and this head's `Mode:` line if it has one. Then end.
+
+## Hands
+- At every start and every follow-up message, first take `plan.md` from the branch: `git restore --staged --worktree plan.md`. The head may have changed it.
+- Check off a `plan.md` item in the commit that completes it.
+- The work is done when every item but the `(human)` ones is checked and the verify command passes. Then stop.
 
 ## When a Hand Is Blocked
 A hand does not guess and does not wait for an answer. It writes the reason under Blocked in its own `plan.md`, commits it, and stops. Other hands keep working.
@@ -56,24 +114,15 @@ A hand does not guess and does not wait for an answer. It writes the reason unde
 Stop in this way when:
 - the plan is ambiguous, seems wrong, or cannot be followed as written;
 - the work needs a dependency that Libraries in `plan.md` does not list;
-- verification still fails after two retries, whether the verify command or the integration command reports the failure;
-- the integration command reports a conflict. Do not resolve it;
-- the integration command fails for any other reason;
-- Phase 4 of `docs/workflow.md` says to stop after the automatic verification of `develop` (see "When `develop` Breaks").
+- verification still fails after two retries.
 
 ## When a Branch Has Stopped
 The head reads the Blocked entry on that branch and does one of these:
-- **The feature spec, `docs/decisions.md`, or a glossary answers it:** correct `plan.md`, clear the Blocked entry, and commit.
-- **It is an integration conflict, and the intent of both changes is clear:** resolve the conflict on that branch, clear the Blocked entry, and commit.
-- **Anything else:** add an entry to `docs/surprise.md` for the human, and leave the branch stopped.
-
-## When `develop` Breaks
-If the automatic verification of `develop` fails after an integration, the hand that integrated handles it as Phase 4 of `docs/workflow.md` says. The head does not do it for the hand, so a hand does not end its work before it has read the result.
-- **The hand undid its integration:** the failure counts as a failed verification of that branch. Fix it on the branch and integrate again, within the two retries.
-- **Phase 4 says to stop instead:** the hand writes the failure under Blocked, and stops. The head handles it as "When a Branch Has Stopped" says.
+- **The feature spec, `docs/decisions.md`, or a glossary answers it:** correct `plan.md`, clear the Blocked entry, and send the hand back.
+- **Anything else:** it is a question for the human. With the answer, do the same; without one, leave the branch stopped.
 
 ## Visual Checks
 A visual check (Phase 3 of `docs/workflow.md`, and the VERIFY item of visual work in `plan.md`) needs a person looking at the running app, so a hand does not make it.
 - The head marks such an item `(human)` in `plan.md`.
-- The hand leaves a `(human)` item unchecked. For a hand, Phase 4 needs every other item checked off.
-- In `wrap`, the head adds each `(human)` check of the round to `docs/surprise.md` as a check not yet possible, so that the human makes it.
+- The hand leaves a `(human)` item unchecked.
+- In the wrap, the head adds each `(human)` check of the round to `docs/surprise.md` as a check not yet possible, so that the human makes it.

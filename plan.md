@@ -16,7 +16,7 @@
 ## 3. Todo List
 
 ### T1: Files the template owns
-- [ ] **T1.1 CHANGE:** Replace `docs/workflow.md`, `docs/roles.md`, `docs/records.md`, `docs/templates/feature_app.md`, and `docs/templates/feature_server.md` with the template's files, unchanged.
+- [x] **T1.1 CHANGE:** Replace `docs/workflow.md`, `docs/roles.md`, `docs/records.md`, `docs/templates/feature_app.md`, and `docs/templates/feature_server.md` with the template's files, unchanged.
 - [ ] **T1.2 CHANGE:** Replace `scripts/integrate` with the template's file, unchanged and executable.
 
 ### T2: The orchestration folder
