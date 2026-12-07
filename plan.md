@@ -23,7 +23,7 @@
 - [x] **T2.1 CHANGE:** Track `orchestration/README.md` and `orchestration/paseo.md` as the template has them. `orchestration/launcher.md` is not kept.
 
 ### T3: Documents of this project
-- [ ] **T3.1 CHANGE:** Add a `## Provisional` heading above `## Entries` in `docs/decisions.md`, with no entry.
+- [x] **T3.1 CHANGE:** Add a `## Provisional` heading above `## Entries` in `docs/decisions.md`, with no entry.
 - [ ] **T3.2 CHANGE:** Add `orchestration/` to the Project Structure of `docs/stack/stack.md`.
 - [ ] **T3.3 CHANGE:** In `docs/features/Readings.md` and `docs/features/Dashboard.md`, give the Units of Work the template's sentence and the columns `#`, Unit, After, Branch. The human confirms the After values before this item is committed.
 

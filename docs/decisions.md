@@ -1,6 +1,8 @@
 # Decisions
 Entries only. See `docs/records.md` for when to add an entry and its format.
 
+## Provisional
+
 ## Entries
 
 ### 2026-12-05 A plan's test uses only what is already built
