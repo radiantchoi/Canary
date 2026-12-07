@@ -25,7 +25,7 @@
 ### T3: Documents of this project
 - [x] **T3.1 CHANGE:** Add a `## Provisional` heading above `## Entries` in `docs/decisions.md`, with no entry.
 - [x] **T3.2 CHANGE:** Add `orchestration/` to the Project Structure of `docs/stack/stack.md`.
-- [ ] **T3.3 CHANGE:** In `docs/features/Readings.md` and `docs/features/Dashboard.md`, give the Units of Work the template's sentence and the columns `#`, Unit, After, Branch. The human confirms the After values before this item is committed.
+- [x] **T3.3 CHANGE:** In `docs/features/Readings.md` and `docs/features/Dashboard.md`, give the Units of Work the template's sentence and the columns `#`, Unit, After, Branch. The human confirms the After values before this item is committed.
 
 ### T4: Verification
 - [ ] **T4.1 VERIFY:** `scripts/verify` passes.

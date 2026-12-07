@@ -82,10 +82,10 @@ The text of the page is in Korean. The layout is one column, made for a phone; o
 - Notifications.
 
 ## Units of Work
-Whoever plans the work (the head, when roles are used) maintains this list. Each unit is one feature branch with its own `plan.md`; leave Branch empty until the unit is planned. Where a unit stands is read from git (`scripts/integrate --status`), not written here.
+Whoever plans the work (the head, when roles are used) maintains this list. Number the units in the order to build them; After names the units that must be integrated first. Each unit is one feature branch with its own `plan.md`; leave Branch empty until the unit is planned. Where a unit stands is read from git (`scripts/integrate --status`), not written here.
 
-| Unit | Branch |
-|---|---|
-| Status and time labels, range parameters, and graph data with gaps | `feature/dashboard-logic` |
-| Local uPlot 1.6.32 script, stylesheet, and license | `feature/dashboard-uplot` |
-| Serve the dashboard and connect cards, graphs, selection, refresh, and request feedback to the Readings API | |
+| # | Unit | After | Branch |
+|---|---|---|---|
+| 1 | Status and time labels, range parameters, and graph data with gaps | none | `feature/dashboard-logic` |
+| 2 | Local uPlot 1.6.32 script, stylesheet, and license | none | `feature/dashboard-uplot` |
+| 3 | Serve the dashboard and connect cards, graphs, selection, refresh, and request feedback to the Readings API | 1, 2 | |
