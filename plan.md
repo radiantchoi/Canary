@@ -28,11 +28,11 @@
 - [x] **T3.3 CHANGE:** In `docs/features/Readings.md` and `docs/features/Dashboard.md`, give the Units of Work the template's sentence and the columns `#`, Unit, After, Branch. The human confirms the After values before this item is committed.
 
 ### T4: Verification
-- [ ] **T4.1 VERIFY:** `scripts/verify` passes.
+- [x] **T4.1 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] A head started with `Task: round docs/features/Dashboard.md` finds its rules, the Paseo calls, and the unit to plan in this repository.
-- [ ] The verify command passes
+- [x] A head started with `Task: round docs/features/Dashboard.md` finds its rules, the Paseo calls, and the unit to plan in this repository.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
