@@ -18,10 +18,10 @@
 
 ### T1: Exempt work: state the measured memory
 - [x] **T1.1 CHANGE:** In `docs/stack/stack.md`, the Runtime target says the Pi has 512 MB of memory, not that it is assumed to have 256 MB.
-- [ ] **T1.2 VERIFY:** `scripts/verify` passes.
+- [x] **T1.2 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] `docs/stack/stack.md` gives the Pi's memory as 512 MB
-- [ ] The verify command passes
+- [x] `docs/stack/stack.md` gives the Pi's memory as 512 MB
+- [x] The verify command passes
 
 ## 5. Blocked
