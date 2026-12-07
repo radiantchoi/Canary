@@ -19,10 +19,10 @@
 ### T1: Exempt work: remove the wrong figure
 - [x] **T1.1 CHANGE:** In the `sqlite3` entry, the Reason says "The project has one table and runs on a small machine." instead of "The project has one table and a 256 MB machine."
 - [x] **T1.2 CHANGE:** In the Python 3.13 entry, Verified says "Whether that OS runs well on the Pi was not checked." instead of "Whether that OS runs well in 256 MB was not checked."
-- [ ] **T1.3 VERIFY:** `scripts/verify` passes.
+- [x] **T1.3 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] `docs/decisions.md` does not mention 256 MB
-- [ ] The verify command passes
+- [x] `docs/decisions.md` does not mention 256 MB
+- [x] The verify command passes
 
 ## 5. Blocked
