@@ -16,7 +16,7 @@
 ## 3. Todo List
 
 ### T1: The roles' files
-- [ ] **T1.1 CHANGE:** Replace `docs/roles.md`, `orchestration/README.md`, and `orchestration/paseo.md` with the template's files, unchanged.
+- [x] **T1.1 CHANGE:** Replace `docs/roles.md`, `orchestration/README.md`, and `orchestration/paseo.md` with the template's files, unchanged.
 - [ ] **T1.2 CHANGE:** Replace `scripts/integrate` with the template's file, unchanged, keeping it executable.
 - [ ] **T1.3 CHANGE:** Add an entry to `docs/decisions.md`: a head works in the main checkout, and `report/` stays there.
 - [ ] **T1.4 VERIFY:** `scripts/verify` passes.

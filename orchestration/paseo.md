@@ -7,7 +7,8 @@ Written for Paseo 0.19.
 The head and the hands work in one repository on one machine. Feature branches are never pushed, so the head reads a hand's branch from that local repository. A setup that runs agents in separate clones, in containers, or on other machines cannot use these roles as written.
 
 ## Setup
-- Make the worktree kept for heads once: `git worktree add --detach <path> origin/develop`. The human starts a head there, and a schedule's `cwd` is that path. *(Not run yet with a schedule.)*
+- The head works in the repository's main checkout: no worktree is made for it. The human starts a head there, and a schedule's `cwd` is that path.
+- While a head runs, the main checkout is the head's: it switches to its record branch there. So the checkout has no changes when a head starts, which `scripts/integrate --new-branch head/…` checks, and nobody works on a branch in it meanwhile.
 
 ## Calls
 Start a hand on a branch that `scripts/integrate --new-branch` created:
@@ -32,7 +33,7 @@ archive_workspace {"workspaceId": "<the hand's workspace>"}
 ```
 Schedule the next head, to start once:
 ```json
-create_schedule   {"name": "…", "cron": "* * * * *", "provider": "<provider>/<model>", "cwd": "<the heads' worktree>",
+create_schedule   {"name": "…", "cron": "* * * * *", "provider": "<provider>/<model>", "cwd": "<repository>",
                    "maxRuns": 1, "archiveOnFinish": false,
                    "prompt": "Role: head\nTask: round docs/features/<Feature>.md"}
 ```
