@@ -16,12 +16,12 @@
 ## 3. Todo List
 
 ### T1: The orchestration folder
-- [ ] **T1.1 CHANGE:** Replace `orchestration/README.md` and `orchestration/paseo.md` with the template's files, unchanged.
-- [ ] **T1.2 VERIFY:** `scripts/verify` passes.
+- [x] **T1.1 CHANGE:** Replace `orchestration/README.md` and `orchestration/paseo.md` with the template's files, unchanged.
+- [x] **T1.2 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] The two files are the same as the template's.
-- [ ] The verify command passes
+- [x] The two files are the same as the template's.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
