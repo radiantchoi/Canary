@@ -21,7 +21,10 @@
 # it starts again.
 #
 # A new branch name must not exist locally or have been merged into develop before:
-# a reused name would be taken for the old branch. --status reads each state from git:
+# a reused name would be taken for the old branch. A head/… branch is a head's record
+# branch (docs/roles.md), which a head creates as its first step: it is refused if the
+# checkout has any change, untracked files included, because none can be the head's.
+# --status reads each state from git:
 #   integrated  the branch's tip is on the remote develop, and not reverted
 #   blocked     otherwise, and its plan.md has an entry under Blocked
 #   ready       otherwise
@@ -31,7 +34,8 @@
 #   0  done, or nothing to do
 #   2  cannot start: wrong or missing branch, uncommitted changes, nothing to revert,
 #      bad usage, a branch name that cannot be used, a missing branch given to --status,
-#      a branch that moved while --plan was writing to it
+#      a branch that moved while --plan was writing to it, a head/… branch asked for
+#      from a checkout with changes
 #   3  conflict: the merge (or the revert) does not apply cleanly
 #   4  verification failed on the merged result
 #   5  develop kept changing: gave up after INTEGRATE_MAX_ATTEMPTS attempts
@@ -109,6 +113,16 @@ if [ "$mode" = integration ] || [ "$mode" = revert ]; then
             fail 2 "uncommitted changes: commit them first"
     fi
     subject="Merge $branch into $TARGET"
+fi
+if [ "$mode" = new_branch ]; then
+    case $new in
+        head/*)
+            changes=$(git status --porcelain 2>/dev/null) ||
+                fail 2 "cannot read the state of this checkout"
+            [ -z "$changes" ] ||
+                fail 2 "this checkout has changes that are not this head's: do not commit, stash, or discard them, and do not start here"
+            ;;
+    esac
 fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/integrate.XXXXXX")
