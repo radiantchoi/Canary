@@ -20,7 +20,7 @@
 - [x] **T1.2 CHANGE:** Replace `scripts/integrate` with the template's file, unchanged and executable.
 
 ### T2: The orchestration folder
-- [ ] **T2.1 CHANGE:** Track `orchestration/README.md` and `orchestration/paseo.md` as the template has them. `orchestration/launcher.md` is not kept.
+- [x] **T2.1 CHANGE:** Track `orchestration/README.md` and `orchestration/paseo.md` as the template has them. `orchestration/launcher.md` is not kept.
 
 ### T3: Documents of this project
 - [ ] **T3.1 CHANGE:** Add a `## Provisional` heading above `## Entries` in `docs/decisions.md`, with no entry.
