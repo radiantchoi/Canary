@@ -5,6 +5,12 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ## Entries
 
+### 2026-12-07 A head works in the main checkout, and `report/` stays there
+- **Decision:** With Paseo, a head works in the repository's main checkout, and no worktree is made for it. While a head or a chain of heads runs, the human does not work on a branch there; to work there, the human tells the head to end after its round. `report/` stays in the main checkout, where a head can read it.
+- **Reason:** A worktree kept for heads is one more directory outside the project, and the main checkout is never a hand's. `scripts/integrate --new-branch head/…` refuses a checkout with changes, so a head that starts on someone else's changes stops at its first step without a human watching. The human accepted that the reason given on 2026-12-03, that an ignored folder does not appear in worktrees, no longer holds for a head; it still holds for a hand.
+- **Context:** A discussion with the human about where a head works, and the template's changes `b34f3da`, `ecb6b6c`, and `0731483`; applied here by `feature/template-head-main-checkout`.
+- **Alternatives:** A worktree kept for heads outside the project; a worktree for heads in an ignored folder inside the project; a head that writes its records without a checkout; moving `report/` outside the repository.
+
 ### 2026-12-05 A plan's test uses only what is already built
 - **Decision:** A TEST item of a plan checks only what its own IMPL item or an earlier item builds. In `feature/readings-endpoints`, the check that a rejected reading is not stored stays where the hand moved it, with T3.1, as `test_a_rejected_reading_is_not_stored`.
 - **Reason:** T2.1 asked for `GET /api/devices`, which only T3.2 builds, so the plan could not be followed as written. The check is in place, and the rule keeps later plans followable as written.
