@@ -19,11 +19,11 @@
 - [x] **T1.1 CHANGE:** Replace `docs/roles.md`, `orchestration/README.md`, and `orchestration/paseo.md` with the template's files, unchanged.
 - [x] **T1.2 CHANGE:** Replace `scripts/integrate` with the template's file, unchanged, keeping it executable.
 - [x] **T1.3 CHANGE:** Add an entry to `docs/decisions.md`: a head works in the main checkout, and `report/` stays there.
-- [ ] **T1.4 VERIFY:** `scripts/verify` passes.
+- [x] **T1.4 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
-- [ ] The four files are the same as the template's.
-- [ ] The verify command passes
+- [x] The four files are the same as the template's.
+- [x] The verify command passes
 
 ## 5. Blocked
 Leave this section empty when writing the plan. An implementer that stops instead of guessing adds an entry in the form below. Whoever resolves the entry deletes it.
