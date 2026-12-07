@@ -5,7 +5,7 @@
 - **Database:** SQLite, through the standard library's `sqlite3`. No ORM.
 - **Dashboard:** static HTML, CSS, and JavaScript, served by the same server. The browser draws the graphs from the API, with uPlot, whose files are kept in the repository.
 - **Tools:** Ruff for linting and formatting, mypy in strict mode, pytest with `httpx2` for the test client. Node 24 and its built-in test runner for the dashboard's JavaScript, with no npm packages and no JavaScript linter.
-- **Runtime target:** a Raspberry Pi 1 Model B (ARMv6, 32-bit), assumed to have 256 MB of memory, reachable only inside the home network. Development and verification happen on other machines. No development tools go on the Pi.
+- **Runtime target:** a Raspberry Pi 1 Model B (ARMv6, 32-bit) with 512 MB of memory, reachable only inside the home network. Development and verification happen on other machines. No development tools go on the Pi.
 
 ## Project Structure
 ```text
