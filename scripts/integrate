@@ -1,12 +1,19 @@
 #!/bin/sh
 # integrate: the only way a feature branch reaches develop.
 #
-#   scripts/integrate                                  Integrate the current branch into the remote develop.
-#   scripts/integrate --revert                         Undo this branch's last integration on develop.
+#   scripts/integrate [<branch>]                       Integrate <branch> into the remote develop.
+#   scripts/integrate --revert [<branch>]              Undo the last integration of <branch> on develop.
 #   scripts/integrate --new-branch <branch> [<plan>]   Create <branch> from the latest remote develop,
 #                                                      with <plan> committed as plan.md if given.
+#   scripts/integrate --plan <branch> <plan>           Commit <plan> as plan.md on the tip of <branch>,
+#                                                      without checking it out.
 #   scripts/integrate --status [<branch>...]           Print "<state><TAB><branch>" for each branch (all
 #                                                      local branches but main and develop if none given).
+#
+# <branch> is the current branch if not given. A branch that is named may be checked
+# out in another worktree: its tip is read, and that worktree is not touched.
+# After --plan, that worktree takes the new plan.md with
+# `git restore --staged --worktree plan.md`.
 #
 # Integrating builds the merge of the branch onto the latest remote develop in a
 # temporary worktree, runs scripts/verify on that result, removes plan.md from it,
@@ -22,15 +29,16 @@
 #
 # Exit codes:
 #   0  done, or nothing to do
-#   2  cannot start: wrong branch, uncommitted changes, nothing to revert, bad usage,
-#      a branch name that cannot be used, a missing branch given to --status
+#   2  cannot start: wrong or missing branch, uncommitted changes, nothing to revert,
+#      bad usage, a branch name that cannot be used, a missing branch given to --status,
+#      a branch that moved while --plan was writing to it
 #   3  conflict: the merge (or the revert) does not apply cleanly
 #   4  verification failed on the merged result
 #   5  develop kept changing: gave up after INTEGRATE_MAX_ATTEMPTS attempts
 #   6  the remote refused: fetch or push failed for another reason
 #   1  anything else
 #
-# On every failure the current branch, its working tree, and plan.md are left as they were.
+# On every failure the branch, every working tree, and plan.md are left as they were.
 #
 # This file belongs to the template. Do not edit it in a project.
 
@@ -50,42 +58,56 @@ fail() {
     exit "$code"
 }
 
-usage="usage: scripts/integrate [--revert | --new-branch <branch> [<plan>] | --status [<branch>...]]"
+usage="usage: scripts/integrate [[--revert] [<branch>] | --new-branch <branch> [<plan>] | --plan <branch> <plan> | --status [<branch>...]]"
 mode=integration
 case ${1:-} in
-    '') ;;
     --revert) mode=revert ;;
     --new-branch) mode=new_branch ;;
+    --plan) mode=plan ;;
     --status) mode=status ;;
-    *) fail 2 "$usage" ;;
+    -*) fail 2 "$usage" ;;
 esac
-[ $# -eq 0 ] || shift
+[ "$mode" = integration ] || shift
 case $mode in
-    integration | revert) [ $# -eq 0 ] || fail 2 "$usage" ;;
+    integration | revert)
+        [ $# -le 1 ] || fail 2 "$usage"
+        named=${1:-}
+        case $named in
+            -*) fail 2 "$usage" ;;
+        esac
+        ;;
     new_branch)
         { [ $# -ge 1 ] && [ $# -le 2 ]; } || fail 2 "$usage"
         new=$1
         plan_file=${2:-}
-        if [ -n "$plan_file" ]; then
-            [ -f "$plan_file" ] || fail 2 "no such plan file: $plan_file"
-            plan_file=$(cd "$(dirname "$plan_file")" && pwd)/$(basename "$plan_file")
-        fi
+        ;;
+    plan)
+        [ $# -eq 2 ] || fail 2 "$usage"
+        branch=$1
+        plan_file=$2
         ;;
 esac
+if [ -n "${plan_file:-}" ]; then
+    [ -f "$plan_file" ] || fail 2 "no such plan file: $plan_file"
+    plan_file=$(cd "$(dirname "$plan_file")" && pwd)/$(basename "$plan_file")
+fi
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || fail 2 "not inside a git working tree"
 cd "$root"
 if [ "$mode" = integration ] || [ "$mode" = revert ]; then
-    branch=$(git symbolic-ref --quiet --short HEAD) ||
-        fail 2 "HEAD is detached: check out the feature branch first"
+    here=$(git symbolic-ref --quiet --short HEAD) || here=
+    branch=${named:-$here}
+    [ -n "$branch" ] ||
+        fail 2 "HEAD is detached: check out the feature branch, or name it"
     case $branch in
         main | "$TARGET") fail 2 "$branch is not a feature branch" ;;
     esac
-    if [ "$mode" = integration ]; then
+    head=$(git rev-parse --verify --quiet "refs/heads/$branch^{commit}") ||
+        fail 2 "no such local branch: $branch"
+    if [ "$mode" = integration ] && [ "$branch" = "$here" ]; then
         { git diff --quiet && git diff --cached --quiet; } ||
             fail 2 "uncommitted changes: commit them first"
     fi
-    head=$(git rev-parse HEAD)
     subject="Merge $branch into $TARGET"
 fi
 
@@ -233,6 +255,28 @@ create_branch() {
     say "created $new from $TARGET ($(git rev-parse --short "$base"))"
 }
 
+# Commits $plan_file as plan.md on the tip of $branch, and moves the branch to it.
+write_plan() {
+    case $branch in
+        main | "$TARGET") fail 2 "$branch is not a feature branch" ;;
+    esac
+    head=$(git rev-parse --verify --quiet "refs/heads/$branch^{commit}") ||
+        fail 2 "no such local branch: $branch"
+    [ "$branch" != "$(git symbolic-ref --quiet --short HEAD)" ] ||
+        fail 2 "$branch is checked out here: edit $PLAN and commit it"
+    git worktree add --quiet --detach "$tree" "$head"
+    cp "$plan_file" "$tree/$PLAN"
+    git -C "$tree" add -- "$PLAN"
+    if git -C "$tree" diff --cached --quiet; then
+        say "$PLAN of $branch is already the same: nothing to do"
+        return 0
+    fi
+    git -C "$tree" commit --quiet -m "docs: update the plan of $branch"
+    git update-ref "refs/heads/$branch" "$(git -C "$tree" rev-parse HEAD)" "$head" 2>/dev/null ||
+        fail 2 "$branch moved meanwhile: read its $PLAN again"
+    say "wrote $PLAN on $branch"
+}
+
 # True when the plan.md of $head has an entry under Blocked. The format example
 # in the template sits in a fenced block and does not count.
 blocked() {
@@ -273,6 +317,10 @@ case $mode in
     new_branch)
         fetch_target
         create_branch
+        exit 0
+        ;;
+    plan)
+        write_plan
         exit 0
         ;;
     status)

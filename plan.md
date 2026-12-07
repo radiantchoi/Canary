@@ -17,7 +17,7 @@
 
 ### T1: Files the template owns
 - [x] **T1.1 CHANGE:** Replace `docs/workflow.md`, `docs/roles.md`, `docs/records.md`, `docs/templates/feature_app.md`, and `docs/templates/feature_server.md` with the template's files, unchanged.
-- [ ] **T1.2 CHANGE:** Replace `scripts/integrate` with the template's file, unchanged and executable.
+- [x] **T1.2 CHANGE:** Replace `scripts/integrate` with the template's file, unchanged and executable.
 
 ### T2: The orchestration folder
 - [ ] **T2.1 CHANGE:** Track `orchestration/README.md` and `orchestration/paseo.md` as the template has them. `orchestration/launcher.md` is not kept.
