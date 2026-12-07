@@ -3,12 +3,16 @@ When to write to each record document, and the format of its entries. Read this 
 Like `docs/workflow.md`, this file is shared by every project and is replaced as a whole when the template changes. Do not edit it in a project.
 
 ## Decisions
-`docs/decisions.md` holds decisions made by the human. Follow them, and do not reverse them without permission.
-Add an entry only after the human decides. Put the newest entry first. Unresolved questions belong in `surprise.md`, and deferred improvements in `evolution.md`.
+`docs/decisions.md` has two sections:
+- `## Entries`: decisions made by the human. Follow them, and do not reverse them without permission. Add an entry only after the human decides.
+- `## Provisional`: decisions a head made in overnight mode (see `docs/roles.md`), waiting for the human. Follow them until the human changes them. When the human confirms or changes an entry, move it to `## Entries`.
+
+Put the newest entry first. Unresolved questions belong in `surprise.md`, and deferred improvements in `evolution.md`.
 ```markdown
 ### [YYYY-MM-DD] [Decision title]
 - **Decision:** [What was decided]
 - **Reason:** [Why]
+- **Context:** [Where the decision came up: spec, unit of work, or plan item]
 - **Alternatives:** [Options considered and rejected] *(delete if none)*
 - **Verified:** [How it was checked: commands, tool and OS versions, date] *(delete if not applicable)*
 ```

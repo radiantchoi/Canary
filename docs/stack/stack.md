@@ -42,6 +42,7 @@ Canary/                               # Repository root
 ├── .claude/                          # Claude Code project settings
 ├── .codex/                           # Codex project settings
 ├── docs/                             # Project documents (listed in docs/workflow.md)
+├── orchestration/                    # How the head and the hands are run with Paseo
 ├── scripts/                          # verify (every check a change must pass) and integrate
 ├── .env.example                      # Names of the settings, without the token
 ├── pyproject.toml                    # Dependencies, Ruff rules and thresholds, mypy and pytest settings

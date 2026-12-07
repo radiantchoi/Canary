@@ -220,15 +220,15 @@ uv run python tools/simulate.py live
 - Sending notifications. The verdict is shown only on the dashboard.
 
 ## Units of Work
-Whoever plans the work (the head, when roles are used) maintains this list. Each unit is one feature branch with its own `plan.md`; leave Branch empty until the unit is planned. Where a unit stands is read from git (`scripts/integrate --status`), not written here.
+Whoever plans the work (the head, when roles are used) maintains this list. Number the units in the order to build them; After names the units that must be integrated first. Each unit is one feature branch with its own `plan.md`; leave Branch empty until the unit is planned. Where a unit stands is read from git (`scripts/integrate --status`), not written here.
 
-| Unit | Branch |
-|---|---|
-| Shared core: settings, database connection and table, token check, 401 response, startup | `feature/readings-core` |
-| Request and response models with their allowed values | `feature/readings-schemas` |
-| Ventilation verdict, stale, and accuracy range from plain values | `feature/readings-verdict` |
-| The simulation script, `tools/simulate.py` | `feature/readings-simulation` |
-| Storing readings, the latest reading of each device, and the CO2 a verdict follows from (`repository.py`) | `feature/readings-repository` |
-| Averages per bucket (`aggregation.py`) | `feature/readings-aggregation` |
-| mypy with the Pydantic plugin, without `type: ignore` | `feature/readings-mypy-plugin` |
-| The three endpoints: service, dependencies, router, and wiring in `app/main.py` | `feature/readings-endpoints` |
+| # | Unit | After | Branch |
+|---|---|---|---|
+| 1 | Shared core: settings, database connection and table, token check, 401 response, startup | none | `feature/readings-core` |
+| 2 | Request and response models with their allowed values | none | `feature/readings-schemas` |
+| 3 | Ventilation verdict, stale, and accuracy range from plain values | none | `feature/readings-verdict` |
+| 4 | The simulation script, `tools/simulate.py` | none | `feature/readings-simulation` |
+| 5 | Storing readings, the latest reading of each device, and the CO2 a verdict follows from (`repository.py`) | 1, 2 | `feature/readings-repository` |
+| 6 | Averages per bucket (`aggregation.py`) | 1, 2 | `feature/readings-aggregation` |
+| 7 | mypy with the Pydantic plugin, without `type: ignore` | 1 | `feature/readings-mypy-plugin` |
+| 8 | The three endpoints: service, dependencies, router, and wiring in `app/main.py` | 1, 2, 3, 5, 6 | `feature/readings-endpoints` |

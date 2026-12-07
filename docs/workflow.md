@@ -15,7 +15,7 @@ We build robust, maintainable code by following Kent Beck's TDD and Tidy First p
 - `docs/stack/decisions.md` and `docs/stack/glossary.md` *(optional)*: decisions and terms that came with the stack, such as inherited design rationale. Treat them like `docs/decisions.md` and `docs/glossary.md`.
 - `plan.md`: the plan for one unit of work, and the source of truth for immediate tasks. Each feature branch has one. Create it from `docs/templates/plan.md` when work is planned. The integration command removes it, so a finished plan never reaches `develop` or `main`.
 - `docs/features/`: one spec per feature, describing its models, UI or API, flows, what is out of scope, and its units of work. Several feature branches may refer to one spec. Create each spec from `docs/templates/`.
-- `docs/decisions.md`: decisions made by the human. Follow them, and do not reverse them without permission.
+- `docs/decisions.md`: decisions made by the human, and provisional ones waiting for the human to confirm. Follow both, and do not reverse them without permission.
 - `docs/glossary.md`: domain terms. Use these terms in code, specs, and messages.
 - `docs/surprise.md`: a temporary list of what cannot be resolved without the human. See "Recording Surprises".
 - `docs/evolution.md`: improvements deliberately not done yet, each with why it was deferred and when to revisit it.
