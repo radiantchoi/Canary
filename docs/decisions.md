@@ -125,7 +125,7 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 - **Decision:** The project is written for and run on Python 3.13 (`requires-python = ">=3.13"`). Use what it offers where it reads better, such as `type` statements for type aliases. If the Pi turns out unable to run it, the code is reworked for 3.11 then.
 - **Reason:** Readability matters most, and a `type` statement shows at first sight that a name is a type. It also names the type in the API documentation FastAPI generates. Deciding now and fixing later if needed costs less than settling every case in advance.
 - **Alternatives:** Python 3.11, the lowest version the Pi could have; writing for 3.11 while running on 3.13, checked by a second test run.
-- **Verified:** On 2026-12-03 on Python 3.13.14 with Pydantic 2.14.4 and FastAPI 0.165.0, fields typed with `type X = Annotated[int, Field(...)]` enforced their ranges, and `mypy --strict` 2.4.1 and Ruff 0.17.6 passed. Raspberry Pi OS based on Debian 13 lists all models as compatible, and piwheels has ARMv6 builds for Python 3.13. Whether that OS runs well in 256 MB was not checked.
+- **Verified:** On 2026-12-03 on Python 3.13.14 with Pydantic 2.14.4 and FastAPI 0.165.0, fields typed with `type X = Annotated[int, Field(...)]` enforced their ranges, and `mypy --strict` 2.4.1 and Ruff 0.17.6 passed. Raspberry Pi OS based on Debian 13 lists all models as compatible, and piwheels has ARMv6 builds for Python 3.13. Whether that OS runs well on the Pi was not checked.
 
 ### 2026-12-03 Project structure
 - **Decision:** Code lives in `app/`, with shared parts in `app/core/` (`config.py`, `database.py`, `security.py`, `exceptions.py`) and one folder per feature in `app/features/`. `readings/` holds `schemas.py`, `repository.py`, `aggregation.py`, `verdict.py`, `service.py`, `dependencies.py`, and `router.py`. `dashboard/` holds `router.py` and `static/`. Tests mirror the features in `tests/`. The simulation script is `tools/simulate.py`. The stack document's Project Structure shows the tree.
@@ -134,7 +134,7 @@ Entries only. See `docs/records.md` for when to add an entry and its format.
 
 ### 2026-12-03 The database is used through `sqlite3`, without SQLAlchemy
 - **Decision:** The server reads and writes SQLite with the standard library's `sqlite3` module. SQLAlchemy is not a dependency.
-- **Reason:** The project has one table and a 256 MB machine. The spec already gives the storage as SQL, and aggregation is done in SQL, so the SQL of the spec becomes the code. One compiled dependency fewer has to exist for ARMv6.
+- **Reason:** The project has one table and runs on a small machine. The spec already gives the storage as SQL, and aggregation is done in SQL, so the SQL of the spec becomes the code. One compiled dependency fewer has to exist for ARMv6.
 - **Alternatives:** SQLAlchemy 2, as the stack's example rules assume. It gives model declarations and a migration tool, which one table does not need yet.
 - **Verified:** On 2026-12-03 on the Mac (arm64, Python 3.11, warm caches), creating a FastAPI 0.165.0 app peaked at 51 MB and took 170 ms with `sqlite3` imported, and 76 MB and 400 ms with SQLAlchemy 2.1.9 and its ORM imported. Not measured on the Pi.
 

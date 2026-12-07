@@ -17,8 +17,8 @@
 ## 3. Todo List
 
 ### T1: Exempt work: remove the wrong figure
-- [ ] **T1.1 CHANGE:** In the `sqlite3` entry, the Reason says "The project has one table and runs on a small machine." instead of "The project has one table and a 256 MB machine."
-- [ ] **T1.2 CHANGE:** In the Python 3.13 entry, Verified says "Whether that OS runs well on the Pi was not checked." instead of "Whether that OS runs well in 256 MB was not checked."
+- [x] **T1.1 CHANGE:** In the `sqlite3` entry, the Reason says "The project has one table and runs on a small machine." instead of "The project has one table and a 256 MB machine."
+- [x] **T1.2 CHANGE:** In the Python 3.13 entry, Verified says "Whether that OS runs well on the Pi was not checked." instead of "Whether that OS runs well in 256 MB was not checked."
 - [ ] **T1.3 VERIFY:** `scripts/verify` passes.
 
 ## 4. Definition of Done
